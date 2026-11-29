@@ -265,6 +265,62 @@ class ViewerWindowTest {
         }
     }
 
+    /** DIAG-08: an unsaved edit is kept while it is made, and one a crash cut short is offered back. */
+    @Test
+    void anUnsavedEditIsKeptAndOfferedBackAfterACrash() throws Exception {
+        photos = WindowFixture.threeImages(dir.resolve("photos"));
+        Path config = dir.resolve("kept");
+        com.mirada.settings.EditRecovery recovery =
+                new com.mirada.settings.EditRecovery(config, com.mirada.settings.FileWrites.direct());
+        try (WindowFixture window = WindowFixture.open(config, photos.resolve("a.png"), s -> {})) {
+            window.waitForImage("a.png");
+            window.run(Command.EDIT);
+            window.run(Command.EDITOR_ROTATE_RIGHT);
+            List<com.mirada.settings.EditRecovery.Kept> kept = recovery.left();
+            assertEquals(1, kept.size(), "kept as it is made");
+            assertEquals(1, kept.getFirst().edit().turns());
+            window.run(Command.EDITOR_ROTATE_LEFT);
+            assertTrue(recovery.left().isEmpty(), "undone back to nothing: nothing to keep");
+        }
+
+        // A crash: an edit left behind by a Mirada that never closed its editor.
+        recovery.slot()
+                .keep(
+                        photos.resolve("b.png"),
+                        new com.mirada.edit.Edit(1, false, false, com.mirada.edit.Crop.ALL),
+                        "SQUARE");
+        List<Confirm.Question> asked = new ArrayList<>();
+        try {
+            Confirm.answeredBy(q -> {
+                asked.add(q);
+                return Confirm.Answer.ACTION;
+            });
+            try (WindowFixture window = WindowFixture.open(config, photos.resolve("a.png"), s -> {})) {
+                window.waitForImage("a.png");
+                fx(window.window::offerKeptEdits);
+                // The title starts with the unsaved mark once the edit is back, so waitForImage would not see it.
+                waitUntil("the editor open on b.png with the kept edit", () -> {
+                    Editor open = window.field("editor");
+                    return open != null
+                            && open.isShowing()
+                            && window.stage.getTitle().contains("b.png");
+                });
+                Editor editor = window.field("editor");
+                assertEquals(1, call(() -> editor.edit().turns()));
+                assertTrue(call(() -> editor.unsavedProperty().get()), "still unsaved");
+                assertEquals(
+                        "Reopen the unsaved edit of b.png?", asked.getFirst().header());
+                assertEquals(1, recovery.left().size(), "kept once, by the editor that has it now");
+                // Close asks about the edit, and Discard lets the kept copy go with it.
+                window.run(Command.CLOSE);
+                waitUntil("closed", () -> !window.stage.isShowing());
+            }
+        } finally {
+            Confirm.answeredBy(null);
+        }
+        assertTrue(recovery.left().isEmpty(), "discarded: nothing left");
+    }
+
     /** ACC-06: F6 and Shift+F6 move the focus between the image and the panels open beside it. */
     @Test
     void nextAndPreviousRegionMoveTheFocusBetweenTheImageAndTheOpenPanels() throws Exception {
