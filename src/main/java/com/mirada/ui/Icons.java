@@ -119,6 +119,8 @@ final class Icons {
     static final String QUIT = "M10 4 H5 V20 H10 M15 8 L19 12 L15 16 M19 12 H9";
     /** A window with its title row ruled off: the menu bar in the title bar. */
     static final String TITLE_BAR = "M3 5 H21 V19 H3 Z M3 9 H21 M6 7 H9";
+    /** A pulse: the Doctor, as the app template's. */
+    static final String PULSE = "M3 12 H7 L10 5 L14 19 L17 12 H21";
     /** A tick in a circle: the Pauta window, how fully Mirada meets its guidelines. */
     static final String PAUTA = "M12 3 A9 9 0 1 1 11.99 3 Z M8 12.5 L11 15.5 L16.5 9";
     /** About Mirada: an eye, the app's name ("a look"). */
@@ -177,7 +179,7 @@ final class Icons {
             case SETTINGS -> SLIDERS;
             case THEME -> THEME;
             case LANGUAGE -> LANGUAGE;
-            case KEYMAP -> KEYBOARD;
+            case KEYMAP, EDIT_KEYS -> KEYBOARD;
             case THUMBNAILS_AT_START -> STRIP;
             case PROPERTIES_AT_START -> INFO;
             case HIDE_CONTROLS_AFTER -> CLOCK;
@@ -200,7 +202,7 @@ final class Icons {
             case PREVIOUS_REGION -> PREVIOUS_REGION;
             case MESSAGE_LOG -> MESSAGES;
             case DEBUG_LOG -> LOG;
-            case COPY_MESSAGES, COPY_DEBUG_LOG, COPY_DETAILS, COPY_PAUTA -> COPY;
+            case COPY_MESSAGES, COPY_DEBUG_LOG, COPY_DETAILS, COPY_PAUTA, COPY_DOCTOR -> COPY;
             case HOME_PAGE -> LANGUAGE;
             case RELEASE_NOTES -> LOG;
             case RELEASES -> DOWNLOAD;
@@ -210,6 +212,7 @@ final class Icons {
             case CLEAR_MESSAGES, CLEAR_DEBUG_LOG -> TRASH;
             case EXPORT_DEBUG_LOG, OPEN_RELEASE -> DOWNLOAD;
             case REPORT_PROBLEM -> WARNING;
+            case DOCTOR -> PULSE;
             // The Bookmarks window's rows, each the glyph of the viewer's command it mirrors (MENU-14).
             case BOOKMARKS_OPEN -> PICTURE;
             case BOOKMARKS_SHOW_IN_FOLDER -> FOLDER;

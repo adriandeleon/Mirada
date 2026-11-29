@@ -20,7 +20,7 @@ class BookmarksTest {
 
     @Test
     void aBookmarkAndANoteAreKeptAcrossStarts(@TempDir Path dir) {
-        Path file = dir.resolve("bookmarks.properties");
+        Path file = dir.resolve("bookmarks.json");
         Bookmarks bookmarks = new Bookmarks(file);
         Path photo = dir.resolve("photos/IMG_0001.jpg");
         assertTrue(bookmarks.toggle(photo, false));
@@ -37,7 +37,7 @@ class BookmarksTest {
 
     @Test
     void toggleTakesTheBookmarkOffButKeepsTheNote(@TempDir Path dir) {
-        Bookmarks bookmarks = new Bookmarks(dir.resolve("bookmarks.properties"));
+        Bookmarks bookmarks = new Bookmarks(dir.resolve("bookmarks.json"));
         Path photo = dir.resolve("a.jpg");
         bookmarks.toggle(photo, false);
         bookmarks.setNote(photo, false, "keep");
@@ -52,7 +52,7 @@ class BookmarksTest {
 
     @Test
     void theLatestBookmarkComesFirst(@TempDir Path dir) {
-        Bookmarks bookmarks = new Bookmarks(dir.resolve("bookmarks.properties"));
+        Bookmarks bookmarks = new Bookmarks(dir.resolve("bookmarks.json"));
         Path a = dir.resolve("a.jpg");
         Path b = dir.resolve("b.jpg");
         bookmarks.toggle(a, false);
@@ -67,7 +67,7 @@ class BookmarksTest {
 
     @Test
     void aRenameCarriesTheMarkInItsPlace(@TempDir Path dir) {
-        Bookmarks bookmarks = new Bookmarks(dir.resolve("bookmarks.properties"));
+        Bookmarks bookmarks = new Bookmarks(dir.resolve("bookmarks.json"));
         Path a = dir.resolve("a.jpg");
         Path b = dir.resolve("b.jpg");
         bookmarks.toggle(a, false);
@@ -83,7 +83,7 @@ class BookmarksTest {
 
     @Test
     void twoWindowsAddToEachOthersMarks(@TempDir Path dir) {
-        Path file = dir.resolve("bookmarks.properties");
+        Path file = dir.resolve("bookmarks.json");
         Bookmarks one = new Bookmarks(file);
         Bookmarks two = new Bookmarks(file);
         one.ensureLoaded();
@@ -95,11 +95,12 @@ class BookmarksTest {
     }
 
     @Test
-    void aHandEditedFileIsReadAsWellAsItCanBe(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("bookmarks.properties");
+    void aHandEditedOldFileIsReadAsWellAsItCanBe(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("bookmarks.json");
         // Forward slashes: a backslash is an escape in a properties file, and Windows reads either.
         String photos = dir.toString().replace('\\', '/') + "/photos";
-        Files.writeString(file, """
+        // The bookmarks.properties of 0.3 and 0.4, converted as it is read.
+        Files.writeString(dir.resolve("bookmarks.properties"), """
                 mark.7.path=%1$s/later.jpg
                 mark.7.bookmark=TRUE
                 mark.2.path=%1$s/first.jpg
@@ -124,11 +125,35 @@ class BookmarksTest {
     }
 
     @Test
+    void aHandEditedFileIsReadAsWellAsItCanBe(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("bookmarks.json");
+        String photos = dir.toString().replace('\\', '/') + "/photos";
+        Files.writeString(file, """
+                {"schemaVersion": 3, "later": "a field this build does not know", "marks": [
+                  {"path": "%1$s/later.jpg", "note": "an older copy"},
+                  {"path": "%1$s/first.jpg", "note": "kept", "colour": "red"},
+                  {"bookmark": true},
+                  null,
+                  {"path": "%1$s/nothing.jpg"},
+                  {"path": "%1$s/later.jpg", "bookmark": true}
+                ]}
+                """.formatted(photos));
+        Bookmarks bookmarks = new Bookmarks(file);
+        Path later = dir.resolve("photos/later.jpg");
+        Path first = dir.resolve("photos/first.jpg");
+        // In the list's order, the oldest first: the later copy wins, in its place.
+        assertEquals(List.of(later, first), paths(bookmarks.all()));
+        assertTrue(bookmarks.isBookmarked(later));
+        assertEquals("", bookmarks.note(later));
+        assertEquals("kept", bookmarks.note(first));
+    }
+
+    @Test
     void anUnreadableFileIsNoMarks(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("bookmarks.properties");
-        Files.write(file, new byte[] {'m', '=', '\\', 'u', '1'}); // a malformed \\uxxxx escape
+        Path file = dir.resolve("bookmarks.json");
+        Files.writeString(file, "{\"marks\": [");
         assertTrue(new Bookmarks(file).all().isEmpty());
-        assertTrue(new Bookmarks(dir.resolve("missing.properties")).all().isEmpty());
+        assertTrue(new Bookmarks(dir.resolve("missing.json")).all().isEmpty());
     }
 
     @Test
@@ -160,8 +185,8 @@ class BookmarksTest {
     @Test
     void theFileSitsBesideTheSettings() {
         assertEquals(
-                Path.of("/config/Mirada/bookmarks.properties"),
-                Bookmarks.fileBeside(Path.of("/config/Mirada/settings.properties")));
+                Path.of("/config/Mirada/bookmarks.json"),
+                Bookmarks.fileBeside(Path.of("/config/Mirada/settings.json")));
     }
 
     private static List<Path> paths(List<Bookmarks.Mark> marks) {
@@ -170,7 +195,7 @@ class BookmarksTest {
 
     @Test
     void removeTakesTheBookmarkAndTheNoteTogether(@TempDir Path dir) {
-        Path file = dir.resolve("bookmarks.properties");
+        Path file = dir.resolve("bookmarks.json");
         Bookmarks bookmarks = new Bookmarks(file);
         Path photo = dir.resolve("a.jpg");
         bookmarks.toggle(photo, false);
@@ -185,7 +210,7 @@ class BookmarksTest {
 
     @Test
     void restorePutsBackTheBookmarkAndTheNote(@TempDir Path dir) {
-        Path file = dir.resolve("bookmarks.properties");
+        Path file = dir.resolve("bookmarks.json");
         Bookmarks bookmarks = new Bookmarks(file);
         Path photo = dir.resolve("a.jpg");
         bookmarks.toggle(photo, false);
@@ -209,7 +234,7 @@ class BookmarksTest {
     void aChangeShowsAtOnceAndIsWrittenOnTheFilesThread(@TempDir Path dir) {
         FileWritesTest.Held io = new FileWritesTest.Held();
         FileWritesTest.Held fx = new FileWritesTest.Held();
-        Path file = dir.resolve("bookmarks.properties");
+        Path file = dir.resolve("bookmarks.json");
         Bookmarks bookmarks = held(file, io, fx);
         int[] changes = {0};
         bookmarks.addListener(() -> changes[0]++);
@@ -230,7 +255,7 @@ class BookmarksTest {
 
     @Test
     void aReadOvertakenByAChangeIsDroppedAndTheChangesReadIsKept(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("bookmarks.properties");
+        Path file = dir.resolve("bookmarks.json");
         Path other = dir.resolve("other.jpg");
         new Bookmarks(file).toggle(other, false); // another window's mark, already in the file
         FileWritesTest.Held io = new FileWritesTest.Held();

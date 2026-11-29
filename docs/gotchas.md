@@ -215,19 +215,48 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
   FX thread's stack every 5 ms, prints any busy stretch of 100 ms or more with its frames, and at exit
   tallies the busy samples by the deepest `com.mirada` frame. Off, it is one boolean test at start.
 - **Settings changes are frequent now; theme changes are not.** The window's place, its panels and
-  the zoom of the image on screen are saved to `session.properties` as it closes (and from
+  the zoom of the image on screen are saved to `session.json` as it closes (and from
   `App.stop`, as Cmd-Q may not hide it first), the recent folders on every folder opened (after the
   first paint: writing the session is not start-up's), and every settings change runs every settings
   listener. The session (`Session`) has listeners of its own; a settings listener does not hear it. `Theme.apply` returns at once unless the theme itself changed, as restyling
   every window costs tens of milliseconds.
-- **A config file's version is a step, and a newer file is kept, not read.** `settings.properties`,
-  `bookmarks.properties` and `session.properties` say their `schemaVersion` (a file without one is 1,
-  as 0.1 to 0.3 wrote them). Changing what a file holds means bumping its `SCHEMA_VERSION` and adding the step from the
+- **A config file's version is a step, and a newer file is kept, not read.** `settings.json`,
+  `bookmarks.json` and `session.json` say their `schemaVersion` (a file without one is 1, as 0.1 to
+  0.3 wrote them). Changing what a file holds means bumping its `SCHEMA_VERSION` and adding the step from the
   old version to `Migrations`, the identity for a purely additive key; `MigrationsTest` fails on a
   gap. A file of a newer version is copied to `<name>.v<n>.bak` and the defaults load
   (`ConfigFile.read`); it is left in place until the first change writes over it, so a newer
   Mirada started again before then still finds it. A migrated file is not written back at start:
-  the next change writes it at the current version, as writing the settings is not start-up's.
+  the next change writes it at the current version, as writing the settings is not start-up's. The
+  one exception is the conversion below, once per file.
+- **The config files are JSON, read and written by Jackson as plain classes** (PLAT-14, [decision
+  0009](decisions/0009-config-in-json.md)). `ConfigJson` holds the one `ObjectMapper` and the three
+  classes (`Flat` for the settings and the session, `StoredMarks` and `StoredMark` for the
+  bookmarks); everything past it works over the flat keys as `Properties`, so the steps, the merge
+  and the import's parts are what they were. Three traps:
+  - **The `opens` in `module-info.java` is invisible to the tests.** They run on the class path,
+    where every package is open; a class Jackson fills outside `com.mirada.settings`, or the
+    `opens` removed, passes `verify` and fails in the app. Run `scripts/headless-run.sh` on a config
+    folder after touching either.
+  - **The native image needs each class's fields and methods in the reachability metadata**
+    (`ConfigJson$Flat`, `$StoredMarks`, `$StoredMark`, and `Java7SupportImpl` and a few `java.lang`
+    types Jackson asks after). A field added to one of them, or a new class, goes there too, or the
+    native image reads it as missing; `scripts/native-metadata.sh` records them as a tour loads and
+    writes the settings, and a hand-made entry follows the same shape.
+  - **A value of the wrong kind refuses a bookmarks file whole.** The settings and the session read
+    every value as text and clamp it one at a time (`"slideshow.seconds" : "fast"` is the default),
+    but a mark's `"bookmark" : "yes"` is not a boolean to Jackson, and the file is set aside as
+    `bookmarks.json.corrupt.bak`. It is kept, not lost.
+- **A `.properties` file from 0.4 or before is converted at its first read** (`ConfigFile.convert`):
+  read the old way, brought forward by the steps, written as JSON beside it and renamed
+  `<name>.properties.bak`. Nothing else ever reads a `.properties` file but an old export's zip
+  (`ConfigImport`). A folder Mirada cannot write keeps the old file and converts it next time. A
+  `settings.json` beside a `settings.properties` (a hand copy, or an older Mirada run since) wins,
+  and the old file is left alone.
+- **Jackson costs start-up on the JVM, not in the native image.** Building the `ObjectMapper` and
+  its first reader loads most of jackson-databind: about 150 ms on a cold JVM without a CDS or AOT
+  archive, on the `settings-read` thread that the window waits for. The native image has it compiled
+  in, and the jlink image's AOT cache has it loaded; `scripts/dev-run.sh` pays it every time.
 - **Each Mirada process has its own `Settings`, and they meet in the file** (SET-05). `Settings`
   keeps the file's time and size and what it held as it last read or wrote it
   (`ConfigFile.Stamp`); a window coming to the front calls `reloadIfChanged`, and every change
@@ -241,7 +270,7 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
   that thread for every change; a file they set aside is said when they arrive
   (`Bookmarks.takeSetAside`).
 - **Import replaces whole parts, never single keys.** `ConfigImport` sorts every key of
-  `settings.properties` into Preferences, Keys (`keymap`, `palette.keys`, `keys.*`) or this
+  `settings.json` into Preferences, Keys (`keymap`, `palette.keys`, `keys.*`) or this
   computer's own (the window's place, `recent.*`, the last update check, the version), which are
   never imported. A ticked part is taken whole from the zip, so a `keys.<id>` the zip lacks goes;
   an unticked one stays as it is. The live `Settings` and `Bookmarks` are then `reload()`ed, which
@@ -328,8 +357,12 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
 - **Keys come from a keymap, never from code** (KBD-09, KBD-11). `keymaps/cua.json` (Mirada's own
   keys), `cua.mac.json` (Cmd for Ctrl, with Finder's and Preview's keys: ⌘⌫ to trash, as a Mac's
   Delete is Backspace, which steps back; Return to rename, as F2 is a brightness key; ⌘L, ⌘I, ⌃⌘F)
-  and `emacs.json` bind ids to `KeyChord` tokens, the shown one first; `keymap` in the settings
-  picks one. `Keybindings.layered` is the one place the layers go on: the keymap, its `vertical`
+  and `emacs.json` bind ids to `KeyChord` tokens, the shown one first, as do `intellij.json`,
+  `vscode.json` and `sublime.json` (KBD-10: CUA's file with each editor's keys for the commands it
+  has too, each with a `.mac.json`; no file inherits from another, so a key added to CUA goes into
+  all four of its copies); `keymap` in the settings picks one. The palette's keys are the
+  `palette.keys` setting in every keymap, laid on as the user's, so a keymap's `palette.show` is never
+  what opens it: IntelliJ's Find Action, Ctrl+Shift+A, cannot open the palette from the keymap. `Keybindings.layered` is the one place the layers go on: the keymap, its `vertical`
   bindings while the strip stands down the side (`Command.vertical`, set by
   `ViewerWindow.stepAlong`: Up and Down step and Left and Right pan, and `chord()`, the floating
   arrows and the shortcuts window follow), then the user's (`keys.<id>` in the settings, blank to
@@ -340,6 +373,16 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
   named for (`C-?`) matches that character with or without Shift. The JSON is read with the update
   check's small reader (`update.Json`) the first time a key is pressed or a chord shown, which is
   after the first paint (`TitleBar.finish`), and registered as resources in the native metadata.
+- **Settings' list of keys writes a command's keys whole** (KBD-12, `KeymapEditor`, its rules in
+  `KeymapEdits`). A `keys.<id>` line replaces all of a command's keys, so adding one writes the
+  keys it has now plus the new one; a line that comes out the keymap's own is dropped, so the
+  command follows the keymap again. A key another command has is taken from it only after
+  `Confirm.reassignKey`, and written as that command's keys without it. The palette's keys are
+  `palette.keys`, never `keys.palette.show` (`Keybindings.userLayer`): its row writes them there,
+  and no edit may take its last key. The list shows and edits the keys with the strip along the
+  bottom (`layered(…, false, …)`): the `vertical` ones are the keymap's alone, never the user's.
+  It records through `SettingsWindow.record`, the palette keys' recorder, so one key is waited for
+  at a time and Escape or closing the window cancels it.
 - **A menu's keys are shown, never registered** (`MenuChord`). JavaFX puts a `MenuButton`'s and
   a context menu's accelerators into the scene, where a bare one fires under the palette's text
   field and any other runs a second time. `MenuChord` is a `KeyCombination` that names the

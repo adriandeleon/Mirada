@@ -17,10 +17,11 @@ import org.jspecify.annotations.Nullable;
 /**
  * Mirada's settings: theme, what opens at start, how long the floating controls stay, the folder's
  * order, whether stepping keeps the zoom, the slideshow's pace, the interface's zoom, the keys that open the palette, the
- * keymap and the user's own keys on top of it, the status bar, and the update check. In {@code settings.properties},
+ * keymap and the user's own keys on top of it, the status bar, and the update check. In {@code settings.json},
  * in the config folder ({@link ConfigDir}: {@code ~/.mirada} unless the command line or {@code
- * MIRADA_CONFIG_DIR} names another), Termina's way: a plain file meant to be hand-edited, every
- * value clamped on read as well as on write, so a bad edit cannot break the next start, and every
+ * MIRADA_CONFIG_DIR} names another), one value per dotted key ({@link ConfigJson}; a {@code
+ * settings.properties} of 0.1 to 0.4 is converted once), Termina's way: a plain file meant to be
+ * hand-edited, every value clamped on read as well as on write, so a bad edit cannot break the next start, and every
  * change written through at once (the settings window has no OK button).
  *
  * <p>FX thread only; the file itself is written on {@link FileWrites}' thread once {@link #writeOn}
@@ -70,13 +71,14 @@ public final class Settings {
     static final String CHECK_FOR_UPDATES = "updates.check";
 
     /**
-     * The version of {@code settings.properties} this build writes ({@code schemaVersion}, SET-09):
-     * 1 for the unversioned files of 0.1 to 0.3, 2 since, 3 once the two panels' commands became
-     * {@code tool.properties} and {@code tool.thumbnails}, 4 once the window's place, the recent
-     * folders and the last update check moved to {@code session.properties} ({@link Session}). A
-     * bump needs a step in {@link Migrations}.
+     * The version of {@code settings.json} this build writes ({@code schemaVersion}, SET-09): 1 for
+     * the unversioned files of 0.1 to 0.3, 2 since, 3 once the two panels' commands became {@code
+     * tool.properties} and {@code tool.thumbnails}, 4 once the window's place, the recent folders and
+     * the last update check moved to the session's file ({@link Session}), 5 once the file was JSON
+     * ({@code settings.json}, PLAT-14) instead of {@code settings.properties}. A bump needs a step in
+     * {@link Migrations}.
      */
-    public static final int SCHEMA_VERSION = 4;
+    public static final int SCHEMA_VERSION = 5;
 
     public static final int MIN_HIDE_SECONDS = 1;
     public static final int MAX_HIDE_SECONDS = 10;
@@ -129,7 +131,7 @@ public final class Settings {
         return (folder != null ? folder : ConfigDir.resolve(null, false)).resolve(FILE_NAME);
     }
 
-    static final String FILE_NAME = "settings.properties";
+    static final String FILE_NAME = "settings.json";
 
     public Path file() {
         return file;
@@ -155,9 +157,10 @@ public final class Settings {
 
     /**
      * Reads the file; a missing or unreadable one leaves the defaults. One that will not decode is
-     * kept as {@code settings.properties.corrupt.bak}, one a newer Mirada wrote as {@code
-     * settings.properties.v<n>.bak}, and an older one is brought forward ({@link ConfigFile},
-     * {@link Migrations}); one that cannot be read is not written over this run.
+     * kept as {@code settings.json.corrupt.bak}, one a newer Mirada wrote as {@code
+     * settings.json.v<n>.bak}, an older one is brought forward and an older Mirada's {@code
+     * settings.properties} converted ({@link ConfigFile}, {@link Migrations}); one that cannot be read
+     * is not written over this run.
      */
     public void load() {
         ConfigFile.Result read = ConfigFile.read(file, Migrations.SETTINGS);
@@ -318,10 +321,24 @@ public final class Settings {
         Map<String, String> out = new TreeMap<>();
         for (String name : properties.stringPropertyNames()) {
             if (!name.startsWith(KEYS) || name.length() == KEYS.length()) continue;
-            String value = properties.getProperty(name, "").trim();
-            out.put(name.substring(KEYS.length()), value.isEmpty() ? "" : String.join(" ", value.split("[\\s,]+")));
+            out.put(name.substring(KEYS.length()), collapsed(properties.getProperty(name, "")));
         }
         return Collections.unmodifiableMap(out);
+    }
+
+    /** {@link #keysOf(Properties)} for keys given by id: sorted, collapsed, blank ids dropped. Pure. */
+    static Map<String, String> keysOf(Map<String, String> keys) {
+        Map<String, String> out = new TreeMap<>();
+        keys.forEach((id, value) -> {
+            if (!id.isBlank()) out.put(id.trim(), collapsed(value));
+        });
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** Keys written with spaces or commas between them, as single spaces; blank stays blank. */
+    private static String collapsed(String value) {
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? "" : String.join(" ", trimmed.split("[\\s,]+"));
     }
 
     static int slideshowSecondsOf(@Nullable String value) {
@@ -486,10 +503,21 @@ public final class Settings {
 
     /**
      * The user's own keys by command id, as chord tokens separated by spaces, blank for none: the
-     * layer over the keymap. Edited in the file; sorted by id.
+     * layer over the keymap. Edited in Settings' list of commands (KBD-12) or in the file; sorted by id.
      */
     public Map<String, String> keys() {
         return keys;
+    }
+
+    /**
+     * The user's own keys by command id, replacing every {@code keys.<id>} line: a command left out
+     * follows the keymap again, and a blank one has no keys.
+     */
+    public void setKeys(Map<String, String> value) {
+        Map<String, String> next = keysOf(value);
+        if (next.equals(keys)) return;
+        keys = next;
+        changed();
     }
 
     public void setSorting(Sorting value) {
@@ -649,6 +677,6 @@ public final class Settings {
     }
 
     private static void write(Path file, Properties properties) {
-        ConfigFile.write(file, properties, "Mirada settings. Edit freely; bad values fall back to defaults.");
+        ConfigFile.write(file, properties, Migrations.SETTINGS);
     }
 }

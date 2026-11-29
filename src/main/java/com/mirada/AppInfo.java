@@ -43,6 +43,21 @@ public final class AppInfo {
     public static final String HOMEPAGE = "https://mirada-project.dev";
     /** The user guide, on the website (DOCS-02, DOCS-06). */
     public static final String DOCS_URL = HOMEPAGE + "/docs/";
+    /**
+     * {@code command}'s row on this release's own Keybindings page, {@code <home>/v/<version>/keybindings/#<id>}
+     * (PAL-08): the keys and the words this build has, not a later release's. A development build has
+     * no page of its own yet, so it opens the newest release's.
+     */
+    public static String keybindingsUrl(String commandId) {
+        return keybindingsUrl(VERSION, commandId);
+    }
+
+    /** {@link #keybindingsUrl(String)} for a build of {@code version}. Pure. */
+    static String keybindingsUrl(String version, String commandId) {
+        boolean released = !version.contains("-") && !version.equals("0.0.0");
+        return HOMEPAGE + (released ? "/v/" + version : "") + "/keybindings/#" + commandId;
+    }
+
     /** Where Report a Problem opens its prefilled issue ({@code .github/ISSUE_TEMPLATE/bug_report.yml}). */
     public static final String NEW_ISSUE_URL = REPOSITORY + "/issues/new";
     /**

@@ -139,4 +139,17 @@ class PaletteKeysTest {
         String legend = PaletteKeys.legend(EMACS, (String) null);
         assertEquals(2, legend.split("  ·  ").length, legend);
     }
+
+    /** PAL-08: the help key is the first of C-h, F1 and Shift+F1 the keymap leaves to the palette. */
+    @Test
+    void theHelpKeyIsTheFirstTheKeymapLeavesFree() {
+        assertEquals("C-h", PaletteKeys.helpChord(CUA), "free in Mirada's own keys");
+        assertEquals(
+                "S-f1",
+                PaletteKeys.helpChord(EMACS),
+                "C-h is Keyboard Shortcuts there, and F1 opens the palette, which it would close");
+        Keybindings taken = Keybindings.layered(
+                Keymap.load("cua", false), false, Map.of("view.zoomIn", "C-h", "view.zoomOut", "S-f1"));
+        assertNull(PaletteKeys.helpChord(taken), "none left: no help key, and none in the legend");
+    }
 }

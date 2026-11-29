@@ -1,6 +1,8 @@
 package com.mirada.print;
 
 import java.io.IOException;
+import java.lang.foreign.Arena;
+import java.lang.foreign.SymbolLookup;
 
 import javafx.stage.Window;
 
@@ -29,6 +31,21 @@ public final class Printing {
         SENT,
         CANCELLED,
         NO_PRINTER
+    }
+
+    /**
+     * Whether GTK 3's print operation is there to show Linux's print dialog ({@link GtkPrint}): the
+     * Doctor's check (DIAG-07). The library stays open, as the window's glass has it open already
+     * (a GTK unloaded again is not safe); any thread.
+     */
+    public static boolean gtkAvailable() {
+        try {
+            return SymbolLookup.libraryLookup("libgtk-3.so.0", Arena.global())
+                    .find("gtk_print_operation_new")
+                    .isPresent();
+        } catch (IllegalArgumentException | IllegalStateException notThere) {
+            return false;
+        }
     }
 
     /**

@@ -40,4 +40,16 @@ class AppInfoTest {
         assertTrue(AppInfo.NEW_ISSUE_URL.startsWith(AppInfo.REPOSITORY));
         assertTrue(AppInfo.LATEST_RELEASE_API.endsWith("/repos/adriandeleon/Mirada/releases/latest"));
     }
+
+    /** PAL-08: a command's row on its own release's Keybindings page; a development build's goes to the newest. */
+    @Test
+    void aCommandsHelpIsItsRowOnThisReleasesKeybindingsPage() {
+        assertEquals(
+                "https://mirada-project.dev/v/0.5.0/keybindings/#view.zoomIn",
+                AppInfo.keybindingsUrl("0.5.0", "view.zoomIn"));
+        assertEquals(
+                "https://mirada-project.dev/keybindings/#view.zoomIn",
+                AppInfo.keybindingsUrl("0.5.0-SNAPSHOT", "view.zoomIn"));
+        assertEquals("https://mirada-project.dev/keybindings/#go.next", AppInfo.keybindingsUrl("0.0.0", "go.next"));
+    }
 }

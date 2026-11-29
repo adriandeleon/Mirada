@@ -67,7 +67,9 @@ import javafx.util.Duration;
 import com.mirada.AppInfo;
 import com.mirada.PautaConformance;
 import com.mirada.diagnostics.DebugLog;
+import com.mirada.diagnostics.Doctor;
 import com.mirada.diagnostics.MessageLog;
+import com.mirada.edit.AspectRatio;
 import com.mirada.edit.Edit;
 import com.mirada.edit.Raster;
 import com.mirada.folder.FolderImages;
@@ -87,6 +89,7 @@ import com.mirada.print.PrintLayout;
 import com.mirada.print.Printing;
 import com.mirada.report.Redactor;
 import com.mirada.settings.Bookmarks;
+import com.mirada.settings.EditRecovery;
 import com.mirada.settings.FileWrites;
 import com.mirada.settings.Session;
 import com.mirada.settings.Settings;
@@ -161,6 +164,7 @@ public final class ViewerWindow {
     private @Nullable AboutWindow about;
 
     private @Nullable PautaWindow pautaWindow;
+    private @Nullable DoctorWindow doctorWindow;
 
     private @Nullable SettingsWindow settingsWindow;
     /** The settings' own commands and Export and Import (SET-06, SET-12), made when first run. */
@@ -389,6 +393,7 @@ public final class ViewerWindow {
         StackPane overlay = new StackPane(root);
         overlays = new OverlayHost(overlay);
         palette = new CommandPalette(overlays, this::run);
+        palette.setOnHelp(command -> openLink.accept(AppInfo.keybindingsUrl(command.id())));
 
         Scene scene = new Scene(overlay, 1100, 760);
         scene.getStylesheets().add(stylesheet());
@@ -1010,6 +1015,86 @@ public final class ViewerWindow {
                 });
     }
 
+    /** Where this window's unsaved edit is kept as it is made (DIAG-08), once there is one. */
+    private EditRecovery.@Nullable Slot keptEdit;
+
+    /** An edit kept from an earlier run that is being reopened: its image is on its way. */
+    private EditRecovery.@Nullable Kept reopening;
+
+    private EditRecovery recovery() {
+        Path folder = settings.file().toAbsolutePath().getParent();
+        return new EditRecovery(folder != null ? folder : Path.of("."), settings.writes());
+    }
+
+    /**
+     * Keeps the editor's edit on disk while it is unsaved, off the FX thread, and lets it go once
+     * there is nothing to lose (DIAG-08).
+     */
+    private void keepEdit() {
+        Editor open = editor;
+        Path file = open == null ? null : open.source();
+        if (open != null && file != null && !open.edit().isNone()) {
+            EditRecovery.Slot slot = keptEdit;
+            if (slot == null) {
+                slot = recovery().slot();
+                keptEdit = slot;
+            }
+            slot.keep(file, open.edit(), open.shape().name());
+        } else if (keptEdit != null) {
+            keptEdit.clear();
+        }
+    }
+
+    /**
+     * Offers back an edit an earlier Mirada was making when it ended without closing its editor
+     * (DIAG-08): after the first paint, the oldest one, asked through {@link Confirm}. Reopen opens
+     * its image and the editor with the edit, unsaved; Cancel keeps it for the next start. One whose
+     * image is gone is let go, and said so.
+     */
+    public void offerKeptEdits() {
+        afterFirstPaint(() -> {
+            EditRecovery recovery = recovery();
+            Thread.ofVirtual().name("kept-edits").start(() -> {
+                List<EditRecovery.Kept> left = recovery.left();
+                if (left.isEmpty()) return;
+                Platform.runLater(() -> offer(recovery, left.getFirst()));
+            });
+        });
+    }
+
+    private void offer(EditRecovery recovery, EditRecovery.Kept kept) {
+        if (closed) return;
+        String name = fileName(kept.image());
+        if (!Files.isRegularFile(kept.image())) {
+            recovery.forget(kept);
+            say(tr("viewer.keptEditGone", name), MessageLog.Severity.WARNING);
+            return;
+        }
+        if (!Confirm.ask(Confirm.reopenEdit(name), stage)) return;
+        reopening = kept;
+        open(kept.image());
+    }
+
+    /** Opens the editor on {@code file}, just shown, with the kept edit being reopened, if it is its image. */
+    private void reopenKeptEdit(Path file) {
+        EditRecovery.Kept kept = reopening;
+        if (kept == null || !file.toAbsolutePath().equals(kept.image().toAbsolutePath())) return;
+        reopening = null;
+        edit();
+        Editor open = editor;
+        if (open == null || !open.isShowing()) return;
+        AspectRatio shape;
+        try {
+            shape = AspectRatio.valueOf(kept.shape());
+        } catch (IllegalArgumentException e) {
+            shape = AspectRatio.FREE;
+        }
+        open.restore(kept.edit(), shape);
+        // Kept by this editor's own slot from now on.
+        recovery().forget(kept);
+        say(tr("viewer.keptEditReopened", fileName(file)));
+    }
+
     private void display(Path file, ImageCache.Decoded decoded) {
         if (!file.equals(wanted) || released) return;
         Image image = decoded.image();
@@ -1040,6 +1125,7 @@ public final class ViewerWindow {
         if (tour != null) tour.shown(file, folder.index() == folder.size() - 1);
         updateControls();
         refreshInfo();
+        reopenKeptEdit(file);
         for (Path neighbour : folder.neighbours()) {
             if (ImageFormats.isImage(neighbour)) cache.get(neighbour);
         }
@@ -1262,6 +1348,7 @@ public final class ViewerWindow {
                     UI_ZOOM_RESET,
                     PALETTE_KEYS,
                     RESET_PALETTE_KEYS,
+                    EDIT_KEYS,
                     CHECK_DAILY,
                     TITLE_BAR_MENUS,
                     EXPORT_CONFIG,
@@ -1332,6 +1419,8 @@ public final class ViewerWindow {
                 reportStage.addEventHandler(WindowEvent.WINDOW_HIDDEN, e -> toolWindows.remove(reportStage));
                 report.show(stage);
             }
+            case DOCTOR -> doctorWindow().show(stage);
+            case COPY_DOCTOR -> copyDoctor();
             case CHECK_FOR_UPDATES -> updates.checkNow(true);
             case OPEN_RELEASE -> {
                 String page = updates.releasePage();
@@ -1384,7 +1473,12 @@ public final class ViewerWindow {
      */
     private boolean mayClose() {
         Editor open = editor;
-        return open == null || open.mayDiscard(this::quit);
+        if (open == null) return true;
+        boolean discarded = open.mayDiscard(this::quit);
+        // Discarded as asked: the editor closes, and with it the copy kept for a crash (DIAG-08). A
+        // quit that never asks leaves the copy, to be offered back at the next start.
+        if (discarded) open.close();
+        return discarded;
     }
 
     /** How far one press of a panning key moves the view: a tenth of the window. */
@@ -1774,6 +1868,7 @@ public final class ViewerWindow {
         if (made == null) {
             made = new Editor(root, canvas, this::say);
             editor = made;
+            made.setOnChange(this::keepEdit);
             made.unsavedProperty().addListener((o, was, now) -> showTitle());
             Node view = made.view();
             view.setOnContextMenuRequested(e -> {
@@ -2003,6 +2098,7 @@ public final class ViewerWindow {
         if (made == null) {
             made = new BookmarksWindow(
                     bookmarks, this::openFromBookmarks, this::reveal, this::run, this::unavailable, stylesheet());
+            made.setOnHelp(command -> openLink.accept(AppInfo.keybindingsUrl(command.id())));
             bookmarksWindow = made;
             toolWindows.add(made.stage());
         }
@@ -2062,6 +2158,30 @@ public final class ViewerWindow {
             toolWindows.add(made.stage());
         }
         return made;
+    }
+
+    private DoctorWindow doctorWindow() {
+        DoctorWindow made = doctorWindow;
+        if (made == null) {
+            made = new DoctorWindow(this::doctorChecks, this::run, openLink, stylesheet());
+            doctorWindow = made;
+            toolWindows.add(made.stage());
+        }
+        return made;
+    }
+
+    /** The Doctor's checks (DIAG-07), against this window's config folder; blocking, off the FX thread. */
+    private List<Doctor.Check> doctorChecks() {
+        Path folder = settings.file().toAbsolutePath().getParent();
+        return Doctor.run(folder == null ? settings.file().toAbsolutePath() : folder);
+    }
+
+    /** Copy as text: the checks, run again off the FX thread, on the clipboard. */
+    private void copyDoctor() {
+        Thread.ofVirtual().name("doctor-copy").start(() -> {
+            String report = Doctor.report(doctorChecks());
+            Platform.runLater(() -> copyText(report, tr("viewer.copiedDoctor")));
+        });
     }
 
     private PautaWindow pautaWindow() {

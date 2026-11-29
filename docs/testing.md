@@ -31,6 +31,30 @@ The native decoders' tests read the codec bundle from `target/codecs` (`mirada.c
 library that does not load, unless `MIRADA_REQUIRE_CODECS=1`, which CI sets on Linux and macOS so a
 library that stops loading fails instead.
 
+## Waiting: tests do not sleep
+
+QUAL-07 (Pauta 6.2.0): no test sleeps, and `BuildHygieneTest.noTestSleeps` fails on a sleep on
+`Thread` or a `TimeUnit`, or a timed park, anywhere under `src/test/java`. A sleep waits for a guess
+at how long something takes: too short on a loaded machine, too long everywhere else. Wait on the
+thing itself:
+
+- **A latch or future the work completes**, or the thread it runs on, joined:
+  `com.mirada.Await.threadsEnd` joins the platform threads of a name (the head start, the
+  single-instance claim, a closed window's decoders), so the wait ends as they do.
+- **The FX queue drained** (`FxTestSupport.drain`) after work that answers on the FX thread: a
+  cancelled question has returned once the queue has run past the answer.
+- **State the FX thread sets**, with nothing to announce it: `FxTestSupport.waitUntil`, which checks
+  the condition at once and then on the FX thread on each pulse (an `AnimationTimer` asks for one
+  every frame while it waits), never on a clock of its own.
+- **A dialog** is heard as it joins `Window.getWindows()` and answered next on the FX thread, inside
+  its `showAndWait` (`WindowFixture.answerNextDialog`; `CommandSweepTest` cancels each that way and
+  removes its listener when the test ends).
+- **"Nothing happened" needs a witness**: wait for something that would have happened by then (the
+  threads joined, the queue drained), not a pause.
+
+The headless driver's `wait MS` step and its settling between steps let that much time of pulses
+pass (`FxTestSupport.letPulsesPass`): the frame clock, not a sleep.
+
 ## The coverage gate
 
 JaCoCo measures every test run; `verify` fails when coverage falls under these floors (the
@@ -73,7 +97,7 @@ table and the pom disagree, so change both together.
 - **Rules**, each a static method with its own plain test ([conventions.md](conventions.md#conventions)):
   `ZoomTest`, `NaturalOrderTest`, `FolderImagesTest`, `SortingTest`, `RenamingTest`,
   `BookmarkListTest`, `ScrollingTest`, `CommandTest`, the palette's `FuzzyMatchTest`,
-  `PaletteKeysTest` and `KeyChordTest`.
+  `PaletteKeysTest`, `KeyChordTest` and the Doctor's `DoctorTest`.
 - **Guards** that fail when a project rule is broken: `NullMarkedPackagesTest` (every package
   `@NullMarked`), `CommandTest.everyShownChordRunsItsCommand`, `EditionTest` (the README, AGENTS.md
   and the pom name the same Pauta edition), `ImageFormatsTest.everyImageIoExtensionHasAReader`.
@@ -113,7 +137,7 @@ table and the pom disagree, so change both together.
   cut short. Each must read the file or refuse it with an IOException, nothing else.
 - **The build itself**: `NoticeCoverageTest` (every dependency that ships is named in NOTICE),
   `BuildHygieneTest` (LICENSE and NOTICE are packaged, the coverage gate is wired and quoted here
-  right, FX tests are tagged), `ReleaseSupplyChainTest`.
+  right, FX tests are tagged, no test sleeps), `ReleaseSupplyChainTest`.
 
 ## The format matrix
 
@@ -130,7 +154,13 @@ scripts/headless-run.sh photo.jpg -- 'key C-S-p' 'type rot' 'shot /tmp/palette.p
 The steps are listed in `src/test/java/com/mirada/ui/HeadlessDriver.java`. A step that fails (a key
 name it does not know, such as `Return` for `Enter`) is named on stderr and the run exits 1: Mirada's
 Debug Log takes uncaught exceptions, so the driver says it itself. Mirada's own options go before the
-file (`scripts/headless-run.sh --new-instance photo.jpg -- …`).
+file (`scripts/headless-run.sh --new-instance photo.jpg -- …`). `shot FILE 2` draws the window at 2×,
+as a HiDPI screen would.
+
+**The README's picture is retaken, not edited** (DOCS-18): after a change to how the window looks,
+`scripts/readme-shots.sh <folder>` draws it at 2× in Caret & Ink light and dark, into
+`docs/screenshot-light.png` and `docs/screenshot-dark.png`. The folder holds the website's drawn
+sample photos (`python3 -I ../mirada-website/scripts/gen-sample-photos.py <folder>`).
 
 - **Agents look at the UI headless, never on the desktop.** Someone works at this machine, and a
   Mirada window popping up takes their focus. `scripts/headless-run.sh` runs the app on JavaFX's

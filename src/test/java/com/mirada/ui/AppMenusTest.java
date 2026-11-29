@@ -44,6 +44,7 @@ class AppMenusTest {
                 Command.PAUTA_RULES,
                 Command.PAUTA_DOCS,
                 Command.COPY_PAUTA,
+                Command.COPY_DOCTOR,
                 Command.ESCAPE,
                 Command.PAN_LEFT,
                 Command.PAN_RIGHT,

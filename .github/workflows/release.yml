@@ -55,6 +55,11 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # The wrapper fetches Maven once per runner with no retry, and that fetch has
+      # failed now and then: fetched here first, with retries (scripts/fetch-maven.sh).
+      - name: Fetch Maven
+        run: scripts/fetch-maven.sh
+
       - name: Resolve and check the version
         id: version
         run: |
@@ -155,6 +160,11 @@ jobs:
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
         run: bash scripts/ci-signing-credentials.sh
+
+      # The wrapper fetches Maven once per runner with no retry, and that fetch has
+      # failed now and then: fetched here first, with retries (scripts/fetch-maven.sh).
+      - name: Fetch Maven
+        run: scripts/fetch-maven.sh
 
       # With the tests: a tag is not gated on CI having passed, and two of these runners
       # (linux-arm64, macos-x64) run nowhere else, so this is the only place their build is tested.
@@ -614,6 +624,11 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+
+      # The wrapper fetches Maven once per runner with no retry, and that fetch has
+      # failed now and then: fetched here first, with retries (scripts/fetch-maven.sh).
+      - name: Fetch Maven
+        run: scripts/fetch-maven.sh
 
       - name: Open the pull request
         env:

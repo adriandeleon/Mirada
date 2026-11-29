@@ -115,7 +115,8 @@ final class AppMenus {
                             List.of(Command.BOOKMARKS))),
             // Pauta's Help order (DOCS-07): Command Palette, Documentation, the keyboard reference,
             // Check for Updates, Message Log, Debug Log, Report a Problem, Pauta Conformance, About.
-            // Mirada has no Welcome Page; each log's own commands follow it.
+            // Mirada has no Welcome Page; each log's own commands follow it. The Doctor (DIAG-07), which
+            // DOCS-07 does not place, comes just before Report a Problem: look first, then report.
             new Heading(
                     "menu.help",
                     List.of(
@@ -127,7 +128,7 @@ final class AppMenus {
                                     Command.COPY_DEBUG_LOG,
                                     Command.EXPORT_DEBUG_LOG,
                                     Command.CLEAR_DEBUG_LOG),
-                            List.of(Command.REPORT_PROBLEM),
+                            List.of(Command.DOCTOR, Command.REPORT_PROBLEM),
                             List.of(Command.PAUTA, Command.ABOUT))));
 
     /** The commands that are a setting or a panel, shown with a tick when on. */

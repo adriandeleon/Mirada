@@ -8,9 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
+import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DialogPane;
@@ -51,11 +52,9 @@ class CommandSweepTest {
     @TempDir
     Path dir;
 
-    private final AtomicBoolean answering = new AtomicBoolean(true);
-
     @AfterEach
     void cleanUp() throws Exception {
-        answering.set(false);
+        stopCancelling();
         FileDialogs.answeredBy(null);
         FxToolkit.cleanupStages();
         fx(() -> {
@@ -85,30 +84,33 @@ class CommandSweepTest {
         return found;
     }
 
-    /** Cancels every dialog that shows, as long as the test runs. */
-    private void cancelDialogs() {
-        Thread canceller = new Thread(
-                () -> {
-                    while (answering.get()) {
-                        try {
-                            fx(() -> {
-                                for (Window window : List.copyOf(Window.getWindows())) {
-                                    if (window.isShowing()
-                                            && window.getScene() != null
-                                            && window.getScene().getRoot() instanceof DialogPane pane) {
-                                        cancel(pane);
-                                    }
-                                }
-                            });
-                            Thread.sleep(15);
-                        } catch (Exception e) {
-                            return;
-                        }
-                    }
-                },
-                "dialog-canceller");
-        canceller.setDaemon(true);
-        canceller.start();
+    /**
+     * Cancels every dialog that shows while the sweep runs: a listener on the windows hears each join
+     * them as it shows, and the cancel runs next on the FX thread, inside its showAndWait.
+     */
+    private final ListChangeListener<Window> canceller = change -> {
+        while (change.next()) change.getAddedSubList().forEach(CommandSweepTest::cancelSoon);
+    };
+
+    private void cancelDialogs() throws Exception {
+        fx(() -> {
+            List.copyOf(Window.getWindows()).forEach(CommandSweepTest::cancelSoon);
+            Window.getWindows().addListener(canceller);
+        });
+    }
+
+    private void stopCancelling() throws Exception {
+        fx(() -> Window.getWindows().removeListener(canceller));
+    }
+
+    private static void cancelSoon(Window window) {
+        Platform.runLater(() -> {
+            if (window.isShowing()
+                    && window.getScene() != null
+                    && window.getScene().getRoot() instanceof DialogPane pane) {
+                cancel(pane);
+            }
+        });
     }
 
     private static void cancel(DialogPane pane) {
@@ -224,7 +226,7 @@ class CommandSweepTest {
         }
         assertTrue(ran.get(State.IMAGE).size() > 40, "most commands run on an image: " + ran.get(State.IMAGE));
         assertTrue(ran.get(State.EMPTY).size() < ran.get(State.IMAGE).size(), "an empty window greys some");
-        answering.set(false);
+        stopCancelling();
         assertEquals(before, outside(), "the sweep wrote outside its folders");
     }
 }

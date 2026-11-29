@@ -98,6 +98,8 @@ enum Command {
     PALETTE_KEYS("settings.paletteKeys", "shortcut keys bindings palette"),
     /** Settings' Default button beside the palette's keys (KBD-01): the keys it opens with at first. */
     RESET_PALETTE_KEYS("settings.resetPaletteKeys", "default shortcut keys bindings palette restore"),
+    /** Settings' list of every command and its keys (KBD-12): give a command a key, or take one away. */
+    EDIT_KEYS("settings.editKeys", "shortcuts bindings keymap chords rebind record customise customize conflicts"),
     CHECK_DAILY("settings.checkForUpdatesDaily", "automatic update version network release"),
     /** The menu bar in the title bar, or under the system's (WIN-03): takes effect at the next start. */
     TITLE_BAR_MENUS("settings.titleBarMenus", "menu bar header title frame decorated window chrome"),
@@ -126,6 +128,10 @@ enum Command {
     DEBUG_LOG_MATCH_CASE("log.findMatchCase", "search case sensitive capitals uppercase diagnostics logging"),
     /** The Debug Log's Refresh button (KBD-01): what is logged now. */
     DEBUG_LOG_REFRESH("log.refresh", "reload update diagnostics logging"),
+    /** Help → Doctor (DIAG-07): the codecs, the config folder, the trash and printing, each checked. */
+    DOCTOR("help.doctor", "diagnostics check environment codecs libraries health troubleshoot problems setup"),
+    /** The Doctor's Copy as text, which needs no window: the checks, run again, as text. */
+    COPY_DOCTOR("help.copyDoctor", "diagnostics clipboard environment codecs check"),
     REPORT_PROBLEM("help.reportProblem", "bug issue feedback support crash help"),
     CHECK_FOR_UPDATES("help.checkForUpdates", "update version release new upgrade"),
     OPEN_RELEASE("help.openRelease", "update download upgrade version"),
@@ -426,6 +432,8 @@ enum Command {
                     DEBUG_LOG_FIND_PREVIOUS,
                     DEBUG_LOG_MATCH_CASE,
                     DEBUG_LOG_REFRESH,
+                    DOCTOR,
+                    COPY_DOCTOR,
                     REPORT_PROBLEM,
                     CHECK_FOR_UPDATES,
                     OPEN_RELEASE,
@@ -449,6 +457,7 @@ enum Command {
                     UI_ZOOM,
                     PALETTE_KEYS,
                     RESET_PALETTE_KEYS,
+                    EDIT_KEYS,
                     CHECK_DAILY,
                     TITLE_BAR_MENUS,
                     EXPORT_CONFIG,

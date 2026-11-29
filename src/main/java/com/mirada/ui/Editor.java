@@ -109,6 +109,9 @@ final class Editor {
 
     private boolean saving;
 
+    /** Told after every change to the edit, and as the editor closes: what DIAG-08 keeps. */
+    private Runnable changed = () -> {};
+
     /**
      * @param window the window's layout, whose centre the editor takes while it is open
      * @param viewer what that centre holds otherwise, put back when the editor closes
@@ -226,6 +229,40 @@ final class Editor {
         if (isShowing()) window.setCenter(viewer);
         full = null;
         unsaved.set(false);
+        changed.run();
+    }
+
+    /** Runs {@code listener} after every change to the edit, and as the editor closes. */
+    void setOnChange(Runnable listener) {
+        changed = listener;
+    }
+
+    /** The image being edited, or null when the editor is closed. */
+    @Nullable
+    Path source() {
+        return full == null ? null : source;
+    }
+
+    /** The edit as it stands. */
+    Edit edit() {
+        return edit;
+    }
+
+    /** The crop's shape as it stands. */
+    AspectRatio shape() {
+        AspectRatio value = shape.getValue();
+        return value == null ? AspectRatio.FREE : value;
+    }
+
+    /**
+     * Puts back an edit kept from an earlier run (DIAG-08) on the image just opened: one step, so
+     * Undo goes back to the image as it is.
+     */
+    void restore(Edit kept, AspectRatio keptShape) {
+        quiet = true;
+        shape.setValue(keptShape);
+        quiet = false;
+        apply(kept);
     }
 
     /** Whether the image has an edit not yet saved, while the editor is open. */
@@ -369,6 +406,7 @@ final class Editor {
         undoButton.setDisable(!history.canUndo());
         redoButton.setDisable(!history.canRedo());
         unsaved.set(!edit.isNone());
+        changed.run();
     }
 
     /** The preview turned and flipped as the edit says, with its crop box. */

@@ -536,6 +536,16 @@
     -fx-font-size: 0.92em;
 }
 
+/* Settings' list of commands and their keys (KBD-12): what an edit did, and a key taken, in amber. */
+.keymap-message {
+    -fx-text-fill: -color-fg-muted;
+}
+
+.keymap-message.keymap-warning,
+.info-label.keymap-warning {
+    -fx-text-fill: -state-amber;
+}
+
 /*
  * The command palette — Termina's card, which is Editora's: no title, the query row led by a chip
  * naming the chord that opened it, eight rows with the matched characters emboldened, a
@@ -874,6 +884,49 @@
     -fx-fill: -color-fg-default;
 }
 
+/* The Doctor (DIAG-07): a row a check, its status a pill in its state's colour. */
+.doctor-summary,
+.doctor-name,
+.doctor-fix {
+    -fx-text-fill: -color-fg-default;
+}
+
+.doctor-name {
+    -fx-font-weight: bold;
+}
+
+.doctor-detail {
+    -fx-text-fill: -color-fg-muted;
+}
+
+.doctor-link {
+    -fx-padding: 0;
+}
+
+.doctor-status {
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-border-width: 1px;
+    -fx-padding: 1px 8px 1px 8px;
+    -fx-font-weight: bold;
+    -fx-font-size: 0.92em;
+}
+
+.doctor-status.ok {
+    -fx-text-fill: -state-green;
+    -fx-border-color: -state-green;
+}
+
+.doctor-status.warning {
+    -fx-text-fill: -state-amber;
+    -fx-border-color: -state-amber;
+}
+
+.doctor-status.failed {
+    -fx-text-fill: -state-red;
+    -fx-border-color: -state-red;
+}
+
 /* The editor: the window's own surfaces for its bars, a dark canvas for the picture, and the crop
    box drawn in white over a dimmed outside, as GNOME Image Viewer draws it. */
 .editor {
@@ -1023,6 +1076,7 @@
 .spinner:focus-visible,
 .check-box:focus-visible > .box,
 .radio-button:focus-visible > .radio,
+.toggle-switch:focus-visible > .thumb-area,
 .titled-pane:focus-visible > .title {
     -fx-border-color: -focus-ring;
     -fx-border-width: 2;
@@ -1035,7 +1089,8 @@
     -fx-border-radius: 6px;
 }
 
-.radio-button:focus-visible > .radio {
+.radio-button:focus-visible > .radio,
+.toggle-switch:focus-visible > .thumb-area {
     -fx-border-radius: 999px;
 }
 

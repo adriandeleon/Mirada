@@ -84,7 +84,7 @@ class UiZoomTest {
     void theZoomIsASettingKeptInTheFileAndClampedOnRead() throws Exception {
         Path dir = Files.createTempDirectory("ui-zoom");
         try {
-            Path file = dir.resolve("settings.properties");
+            Path file = dir.resolve("settings.json");
             Settings settings = new Settings(file);
             assertEquals(Settings.DEFAULT_UI_ZOOM, settings.uiZoom());
             settings.setUiZoom(130);
@@ -94,10 +94,10 @@ class UiZoomTest {
             Settings again = new Settings(file);
             again.load();
             assertEquals(130, again.uiZoom());
-            Files.writeString(file, "ui.zoom=5\n");
+            com.mirada.settings.ConfigFixture.write(file, "ui.zoom=5\n");
             again.load();
             assertEquals(Settings.MIN_UI_ZOOM, again.uiZoom());
-            Files.writeString(file, "ui.zoom=big\n");
+            com.mirada.settings.ConfigFixture.write(file, "ui.zoom=big\n");
             again.load();
             assertEquals(Settings.DEFAULT_UI_ZOOM, again.uiZoom());
         } finally {

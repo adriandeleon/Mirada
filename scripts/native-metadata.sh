@@ -36,7 +36,11 @@ classpath="target/classes$separator$(cat target/native-classpath.txt)"
 
 config="$(mktemp -d)"
 trap 'rm -rf "$config"' EXIT
-printf 'start.info=true\nstart.thumbnails=true\n' > "$config/settings.properties"
+# The settings and a bookmark as JSON, so the run reads both shapes: Jackson fills ConfigJson's
+# classes by reflection, and the metadata must list them (docs/gotchas.md).
+printf '{"schemaVersion": 5, "start.info": true, "start.thumbnails": true}\n' > "$config/settings.json"
+printf '{"schemaVersion": 3, "marks": [{"path": "/nowhere.jpg", "bookmark": true, "note": "a"}]}\n' \
+    > "$config/bookmarks.json"
 
 mkdir -p "$out"
 agent="config-output-dir"

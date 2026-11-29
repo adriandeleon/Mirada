@@ -25,9 +25,13 @@ started from its design.
 
 <br clear="left">
 
-![Mirada showing a landscape photo, with the properties sidebar open on the right and the thumbnail strip along the bottom](docs/screenshot.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img alt="Mirada showing a bay at dusk, with the properties sidebar open on the right and the thumbnail strip along the bottom" src="docs/screenshot-light.png">
+</picture>
 
-<sub>Photos: [Jebulon](https://commons.wikimedia.org/wiki/User:Jebulon), CC0, on Wikimedia Commons.</sub>
+<sub>The real window, drawn at 2× by `scripts/readme-shots.sh`; the pictures in it are drawn by the
+website's `gen-sample-photos.py`.</sub>
 
 **The user guide is at [mirada-project.dev/docs](https://mirada-project.dev/docs/)**:
 [getting started](https://mirada-project.dev/docs/getting-started),
@@ -123,25 +127,40 @@ MIRADA_CONFIG_DIR names the config folder too; --config-dir and --dev win over i
 
 ## Config folder
 
-Mirada keeps three plain files, meant to be readable and mendable by hand, in `~/.mirada` (your home
-folder's `.mirada`) on Linux, macOS and Windows alike. Mirada 0.x kept them in
+Mirada keeps three plain JSON files, meant to be readable and mendable by hand, in `~/.mirada` (your
+home folder's `.mirada`) on Linux, macOS and Windows alike. Mirada 0.x kept them in
 `~/Library/Application Support/Mirada` on macOS and `%APPDATA%\Mirada` on Windows; the first start
 that finds no `~/.mirada` moves that folder there, once.
 
-- `settings.properties` — your preferences: the theme, the panels to open at every start, the
-  folder's order, the slideshow's pace, the palette's keys. Every value is checked as it is read, so
-  a bad edit cannot stop Mirada starting.
-- `session.properties` — where Mirada was: the window's place, which panels were open, the recent
+- `settings.json` — your preferences: the theme, the panels to open at every start, the folder's
+  order, the slideshow's pace, the palette's keys. One value per key, the file's version first:
+
+  ```json
+  {
+    "schemaVersion" : 5,
+    "keys.go.next" : "n space",
+    "slideshow.seconds" : 5,
+    "start.info" : false,
+    "theme" : "dark"
+  }
+  ```
+
+  Every value is checked as it is read, so a bad edit cannot stop Mirada starting.
+- `session.json` — where Mirada was: the window's place, which panels were open, the recent
   folders and the zoom of the last image left zoomed in. Not exported with Export Configuration, as
   it describes this computer.
-- `bookmarks.properties` — your bookmarks and notes, by path.
+- `bookmarks.json` — your bookmarks and notes, a list of marks by path.
 - `instance.lock` and, while Mirada runs, `instance.sock`: how a second launch finds the running
   one and hands it its file. Neither holds anything to read.
 
+Mirada 0.4 and earlier kept `settings.properties` and `bookmarks.properties`. The first start of a
+newer Mirada converts each to JSON with the same values and keeps the old file as
+`<name>.properties.bak`.
+
 A file that will not read is kept beside it as `<name>.corrupt.bak`, and Mirada starts with the
-defaults. `--config-dir`, `--dev` or `MIRADA_CONFIG_DIR` point Mirada at another folder, to try
-something without touching your own settings; `--config-dir` wins over `--dev`, and either over the
-variable.
+defaults; one a newer Mirada wrote is kept as `<name>.v<n>.bak`. `--config-dir`, `--dev` or
+`MIRADA_CONFIG_DIR` point Mirada at another folder, to try something without touching your own
+settings; `--config-dir` wins over `--dev`, and either over the variable.
 
 ## Building it
 

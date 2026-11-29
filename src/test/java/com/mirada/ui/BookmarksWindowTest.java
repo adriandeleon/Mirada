@@ -65,8 +65,14 @@ class BookmarksWindowTest {
     @BeforeEach
     void open() throws Exception {
         FxTestSupport.start();
+        // The keys are the app's, global: whatever an earlier test in this JVM left, these start
+        // from Mirada's own.
+        fx(() -> Keybindings.use(
+                com.mirada.settings.Settings.DEFAULT_KEYMAP,
+                java.util.Map.of(),
+                com.mirada.settings.Settings.defaultPaletteKeys(com.mirada.os.Os.isMac())));
         photos = WindowFixture.threeImages(dir.resolve("photos"));
-        bookmarks = new Bookmarks(dir.resolve("bookmarks.properties"));
+        bookmarks = new Bookmarks(dir.resolve("bookmarks.json"));
         bookmarks.toggle(photos.resolve("a.png").toAbsolutePath(), false);
         bookmarks.setNote(photos.resolve("b.png").toAbsolutePath(), false, "The lighthouse at dusk");
         bookmarks.toggle(photos.toAbsolutePath(), true);
@@ -215,15 +221,38 @@ class BookmarksWindowTest {
         assertEquals("0 images", count(), "neither bookmark nor note: gone from the list");
 
         filterBy("lighthouse");
+        waitUntil(
+                "the lighthouse listed",
+                () -> "1 image".equals(((javafx.scene.control.Label) FxTestSupport.field(window, "count")).getText()));
         press(KeyCode.DOWN);
-        WindowFixture.answerNextDialog(pane -> {
+        assertEquals("b.png", selectedName(), "the lighthouse's row is chosen before F2");
+        List<String> shown = new ArrayList<>();
+        Thread answer = WindowFixture.answerNextDialog(pane -> {
+            shown.add(String.valueOf(pane.getHeaderText()));
             WindowFixture.type(pane, "The lighthouse, at dawn");
             WindowFixture.press(pane, "Save");
         });
         press(KeyCode.F2);
-        assertEquals(
-                "The lighthouse, at dawn",
-                bookmarks.note(photos.resolve("b.png").toAbsolutePath()));
+        answer.join(25_000);
+        try {
+            // Saved through the bookmarks' own write, which may land just after the dialog closes.
+            FxTestSupport.waitUntil(
+                    "the note saved",
+                    () -> "The lighthouse, at dawn"
+                            .equals(bookmarks.note(photos.resolve("b.png").toAbsolutePath())));
+        } catch (AssertionError e) {
+            throw new AssertionError(
+                    e.getMessage() + "; dialogs answered: " + shown + ", selected: " + selectedName() + ", note: "
+                            + bookmarks.note(photos.resolve("b.png").toAbsolutePath()) + ", F2 runs: "
+                            + call(() -> Keybindings.current().commandFor(Command.Context.BOOKMARKS, "f2"))
+                            + ", focus: "
+                            + call(() -> String.valueOf(stage.getScene().getFocusOwner()))
+                            + ", windows: "
+                            + call(() -> javafx.stage.Window.getWindows().stream()
+                                    .map(w -> w.getClass().getSimpleName() + (w.isShowing() ? "+" : "-"))
+                                    .toList()),
+                    e);
+        }
 
         // CONF-01, CONF-07: no question; the undo puts the mark and its note back.
         Path lighthouse = photos.resolve("b.png").toAbsolutePath();

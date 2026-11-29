@@ -15,7 +15,8 @@ import java.util.zip.ZipOutputStream;
  * Export Configuration (SET-12, Pauta 4.0.1): the config folder as a timestamped {@code .zip};
  * {@link ConfigImport} reads one back. What is only this run's or this computer's stays out: the
  * session logs, the session itself ({@link Session}: where the window was, the recent folders), the
- * files kept aside ({@code .bak}) and half-written ones ({@code .tmp}).
+ * files kept aside ({@code .bak}), half-written ones ({@code .tmp}) and the unsaved edits kept for
+ * a crash ({@link EditRecovery}).
  *
  * <p>No JavaFX, so it runs off the FX thread; the javafx-app-template's {@code ConfigExporter}.
  */
@@ -37,7 +38,9 @@ public final class ConfigExport {
                 && !name.endsWith(".bak")
                 && !name.endsWith(".tmp")
                 && !name.startsWith(".")
-                && !relative.toString().equals(Session.FILE_NAME);
+                && !relative.startsWith(EditRecovery.FOLDER)
+                && !relative.toString().equals(Session.FILE_NAME)
+                && !relative.toString().equals("session.properties");
     }
 
     /**

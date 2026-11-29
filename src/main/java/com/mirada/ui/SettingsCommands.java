@@ -145,6 +145,7 @@ final class SettingsCommands {
             }
             case PALETTE_KEYS -> settingsWindow.get().recordPaletteKey(stage);
             case RESET_PALETTE_KEYS -> resetPaletteKeys();
+            case EDIT_KEYS -> settingsWindow.get().editKeys(stage);
             case EXPORT_CONFIG -> exportConfiguration();
             case IMPORT_CONFIG -> importConfiguration();
             default -> {

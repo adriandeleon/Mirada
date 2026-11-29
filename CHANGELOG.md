@@ -10,9 +10,36 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Added
 
+- **Every command's keys can be changed in Settings.** Settings → Keys lists every command with
+  its group and its keys, and finds one by name or by key (Customize Keys… in the palette opens it).
+  Choose a command, then Add a key and press it, or take its keys away with No keys; Default puts
+  the keymap's back. A key another command already has is named, there and in that command's row,
+  and moves to the new command only once you say so; the other command keeps its other keys.
+
+- **IntelliJ IDEA, VS Code and Sublime Text keymaps.** Settings → Keys → Keymap now offers them
+  beside CUA and Emacs. Each keeps Mirada's viewing keys and takes the editor's own for what an
+  editor does too: IntelliJ IDEA goes to an image with Ctrl+Shift+N (⌘⇧O on a Mac), opens recent
+  folders with Ctrl+E, Settings with Ctrl+Alt+S and closes with Ctrl+F4, and Alt+1 and Alt+7 open
+  the thumbnails and the properties; VS Code opens recent folders with Ctrl+R. Sublime Text's keys
+  are CUA's.
+
 - **The editor has a right-click menu.** A right-click on the picture you are cropping, the Menu
   key or Shift+F10 opens the editor's tools (turn, flip, the next shape, Undo, Redo, Reset), then
   Save and Cancel. A right-click no longer drags the crop box.
+
+- **Help → Doctor checks what Mirada needs from your system.** One row each for the image codecs
+  (libjpeg-turbo, libwebp, libheif, libjxl: loaded or not, bundled or the system's, and which
+  version), the config folder, the trash, Linux's print dialog and the Java runtime, with a status
+  and, for a row that is not OK, what to do and a link. **Copy as text** (also **Copy Doctor Report**
+  in the palette) puts it all on the clipboard for a bug report.
+
+- **The palette's help key opens a command's page.** In the command palette, Ctrl+H (Shift+F1 in
+  the Emacs keymap) opens the highlighted command's row on the website's Keybindings page for your
+  version of Mirada, its keys and words as you have them. The palette's legend names the key.
+
+- **An unsaved edit survives a crash.** While you crop, turn or flip, Mirada keeps a copy of the
+  edit; if it ends before you save or discard it, the next start offers to reopen it in the editor,
+  still unsaved. Cancel keeps it for another start.
 
 - **F6 moves between the image and the panels.** Next Region and Previous Region (F6 and
   Shift+F6, or Alt+Page Down and Alt+Page Up) take the focus to the thumbnail strip and the
@@ -26,11 +53,24 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Changed
 
+- **Settings' on/off rows are switches.** Each takes the focus with Tab and flips with Space or
+  Enter, and a screen reader calls it a toggle and says whether it is on.
+
+- **Settings and bookmarks are JSON files now; your old ones are converted once.** The config
+  folder holds `settings.json`, `session.json` and `bookmarks.json` in place of the three
+  `.properties` files. The first start finds your `settings.properties` and `bookmarks.properties`,
+  writes the same values as JSON, and keeps each old file beside it as `<name>.properties.bak`, so
+  nothing is lost. The keys in `settings.json` are the ones you know (`"theme" : "dark"`, `"keys.go.next"
+  : "n space"`); each bookmark is one entry of a list. A file that is not valid JSON is set aside as
+  `<name>.json.corrupt.bak` and Mirada starts with the defaults, as before. Import Configuration
+  still takes a zip exported by an older Mirada.
+
 - **Mirada wears Caret & Ink by default.** Follow the System, the default theme, now shows
   Editora's Caret & Ink pair (its teal accent and its grounds), light or dark as the system is.
   Mirada's earlier look is still there as Light and Dark in Settings › Appearance.
+
 - **Where Mirada was is kept apart from your settings.** The window's place, the open panels, the
-  recent folders and the last zoom are in `session.properties`, beside `settings.properties`, which
+  recent folders and the last zoom are in `session.json`, beside `settings.json`, which
   now holds only your preferences. Your existing window place and recent folders move over on the
   first start. Export Configuration leaves the session out, as it describes this computer.
 

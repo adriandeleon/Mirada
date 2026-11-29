@@ -223,7 +223,11 @@ class SettingsCommandsTest {
             Thread answer = WindowFixture.answerNextDialog(pane -> WindowFixture.press(pane, "Cancel"));
             window.run(Command.IMPORT_CONFIG);
             answer.join();
-            Thread.sleep(200);
+            int said = window.said().size();
+            // The answer is taken on the FX thread, where the question was asked: once the queue has
+            // run past it, a cancelled import has returned, and nothing was said or applied.
+            FxTestSupport.drain();
+            assertEquals(said, window.said().size(), "cancelled: nothing said");
             assertEquals(Settings.ThemeChoice.LIGHT, window.settings.theme());
             fx(() -> window.settings.setTheme(Settings.ThemeChoice.SYSTEM));
 
@@ -246,25 +250,24 @@ class SettingsCommandsTest {
                 SettingsCommands.imported(EnumSet.allOf(ConfigImport.Part.class)));
         assertNull(SettingsCommands.setAside("settings", null));
         assertEquals(
-                "The settings are from a newer Mirada: kept as settings.properties.v3.bak, and the defaults are in use",
-                SettingsCommands.setAside("settings", Path.of("/c/settings.properties.v3.bak")));
+                "The settings are from a newer Mirada: kept as settings.json.v3.bak, and the defaults are in use",
+                SettingsCommands.setAside("settings", Path.of("/c/settings.json.v3.bak")));
         assertEquals(
-                "The bookmarks could not be read: kept as bookmarks.properties.corrupt.bak, and the defaults are in"
-                        + " use",
-                SettingsCommands.setAside("bookmarks", Path.of("bookmarks.properties.corrupt.bak")));
+                "The bookmarks could not be read: kept as bookmarks.json.corrupt.bak, and the defaults are in" + " use",
+                SettingsCommands.setAside("bookmarks", Path.of("bookmarks.json.corrupt.bak")));
     }
 
     @Test
     void aNewerSettingsFileIsKeptAndTheWindowSaysSo() throws Exception {
         Path config = dir.resolve("config");
         Files.createDirectories(config);
-        Files.writeString(config.resolve("settings.properties"), "schemaVersion=99\ntheme=dark\n");
+        com.mirada.settings.ConfigFixture.write(config.resolve("settings.json"), "schemaVersion=99\ntheme=dark\n");
         Path image = WindowFixture.png(dir.resolve("photos"), "a.png", 20, 20, Color.ORANGE);
         try (WindowFixture window = WindowFixture.open(config, image)) {
             window.waitForImage("a.png");
             window.waitForFirstPaint();
-            window.waitToSay("The settings are from a newer Mirada: kept as settings.properties.v99.bak");
-            assertTrue(Files.exists(config.resolve("settings.properties.v99.bak")));
+            window.waitToSay("The settings are from a newer Mirada: kept as settings.json.v99.bak");
+            assertTrue(Files.exists(config.resolve("settings.json.v99.bak")));
         }
     }
 

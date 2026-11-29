@@ -1,13 +1,7 @@
 package com.mirada.settings;
 
-import java.io.IOException;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,16 +19,22 @@ import org.jspecify.annotations.Nullable;
 /**
  * The user's bookmarks and notes on images and folders, Editora's idea moved to pictures: a mark on
  * a file or a folder, a note of the user's own on it, or both, kept by Mirada and never written into
- * the file. In {@code bookmarks.properties} beside the settings ({@link #fileBeside}), plain enough
- * to hand-edit:
+ * the file. In {@code bookmarks.json} beside the settings ({@link #fileBeside}), plain enough to
+ * hand-edit ({@link ConfigJson}; the {@code bookmarks.properties} of 0.3 and 0.4 is converted once):
  *
  * <pre>
- * mark.0.path=/home/me/Pictures/2026/IMG_0412.jpg
- * mark.0.bookmark=true
- * mark.0.note=The lake at dawn; print this one
- * mark.1.path=/home/me/Pictures/2026
- * mark.1.folder=true
- * mark.1.note=Holiday, not sorted yet
+ * {
+ *   "schemaVersion" : 3,
+ *   "marks" : [ {
+ *     "path" : "/home/me/Pictures/2026/IMG_0412.jpg",
+ *     "bookmark" : true,
+ *     "note" : "The lake at dawn; print this one"
+ *   }, {
+ *     "path" : "/home/me/Pictures/2026",
+ *     "folder" : true,
+ *     "note" : "Holiday, not sorted yet"
+ *   } ]
+ * }
  * </pre>
  *
  * <p>The marks are in the order they were made, the oldest first. A path is kept absolute and
@@ -71,13 +71,14 @@ public final class Bookmarks {
         }
     }
 
-    static final String FILE_NAME = "bookmarks.properties";
+    static final String FILE_NAME = "bookmarks.json";
 
     /**
-     * The version of {@code bookmarks.properties} this build writes ({@code schemaVersion}, SET-09):
-     * 1 for the unversioned files of 0.3, 2 since. A bump needs a step in {@link Migrations}.
+     * The version of {@code bookmarks.json} this build writes ({@code schemaVersion}, SET-09): 1 for
+     * the unversioned {@code bookmarks.properties} of 0.3, 2 since, 3 once it was JSON (PLAT-14). A
+     * bump needs a step in {@link Migrations}.
      */
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
 
     private static final Pattern PATH_KEY = Pattern.compile("mark\\.(\\d+)\\.path");
 
@@ -110,7 +111,7 @@ public final class Bookmarks {
         this.deliver = deliver;
     }
 
-    /** {@code bookmarks.properties} in the folder that holds {@code settingsFile}. */
+    /** {@code bookmarks.json} in the folder that holds {@code settingsFile}. */
     public static Path fileBeside(Path settingsFile) {
         return settingsFile.resolveSibling(FILE_NAME);
     }
@@ -149,8 +150,8 @@ public final class Bookmarks {
 
     /**
      * Reads the file again, dropping what was read before, and tells the listeners once it is in. A
-     * file that will not decode is kept as {@code bookmarks.properties.corrupt.bak} and is no marks,
-     * one a newer Mirada wrote is kept as {@code bookmarks.properties.v<n>.bak} and is no marks
+     * file that will not decode is kept as {@code bookmarks.json.corrupt.bak} and is no marks,
+     * one a newer Mirada wrote is kept as {@code bookmarks.json.v<n>.bak} and is no marks
      * (SET-10), an older one is brought forward ({@link Migrations}); one that cannot be read is no
      * marks and is not written over, or the next bookmark would replace every mark it holds (SET-11).
      */
@@ -401,30 +402,8 @@ public final class Bookmarks {
         return properties;
     }
 
-    /**
-     * Writes the file through a temporary one and a move, as the settings are written. A failure is
-     * swallowed: the marks still hold for this run.
-     */
+    /** Writes the file through a temporary one and a move, as the settings are written. */
     private static void save(Path file, List<Mark> marks) {
-        Properties properties = propertiesOf(marks);
-        properties.setProperty(Migrations.VERSION_KEY, Integer.toString(SCHEMA_VERSION));
-        try {
-            Path folder = file.toAbsolutePath().getParent();
-            if (folder != null) Files.createDirectories(folder);
-            Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-            try (Writer out = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                properties.store(
-                        out,
-                        "Mirada's bookmarks and notes on images and folders. Edit freely: mark.N.path,"
-                                + " .bookmark, .folder and .note; a mark with neither a bookmark nor a note is dropped.");
-            }
-            try {
-                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException e) {
-            // Unwritable folder: the marks still hold until Mirada closes.
-        }
+        ConfigFile.write(file, propertiesOf(marks), Migrations.BOOKMARKS);
     }
 }
