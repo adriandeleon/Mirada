@@ -130,6 +130,25 @@ class SettingsTest {
         assertEquals(Settings.DEFAULT_KEYMAP, new Settings(dir.resolve("none")).keymap());
     }
 
+    /** KBD-12: the keys Settings' list writes replace every keys.<id> line, and are read back. */
+    @Test
+    void theUsersKeysAreWrittenAsGiven(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("settings.properties");
+        Files.writeString(file, "keys.go.next=n\nkeys.view.zoomIn=\n");
+        Settings settings = new Settings(file);
+        settings.load();
+        int[] heard = {0};
+        settings.addListener(() -> heard[0]++);
+        settings.setKeys(java.util.Map.of("go.first", " home,  C-home ", "view.zoomIn", "", " ", "x"));
+        assertEquals(java.util.Map.of("go.first", "home C-home", "view.zoomIn", ""), settings.keys());
+        assertEquals(1, heard[0]);
+        settings.setKeys(java.util.Map.of("go.first", "home C-home", "view.zoomIn", ""));
+        assertEquals(1, heard[0], "the same keys are no change");
+        Settings again = new Settings(file);
+        again.load();
+        assertEquals(settings.keys(), again.keys(), "go.next is gone from the file");
+    }
+
     /** SET-11: a boolean is true or false, any case; anything else is the setting's default. */
     @Test
     void anUnknownBooleanIsTheDefault(@TempDir Path dir) throws IOException {

@@ -171,7 +171,7 @@ final class Icons {
             case SETTINGS -> SLIDERS;
             case THEME -> THEME;
             case LANGUAGE -> LANGUAGE;
-            case KEYMAP -> KEYBOARD;
+            case KEYMAP, EDIT_KEYS -> KEYBOARD;
             case THUMBNAILS_AT_START -> STRIP;
             case PROPERTIES_AT_START -> INFO;
             case HIDE_CONTROLS_AFTER -> CLOCK;

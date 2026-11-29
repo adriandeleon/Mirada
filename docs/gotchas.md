@@ -340,6 +340,16 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
   named for (`C-?`) matches that character with or without Shift. The JSON is read with the update
   check's small reader (`update.Json`) the first time a key is pressed or a chord shown, which is
   after the first paint (`TitleBar.finish`), and registered as resources in the native metadata.
+- **Settings' list of keys writes a command's keys whole** (KBD-12, `KeymapEditor`, its rules in
+  `KeymapEdits`). A `keys.<id>` line replaces all of a command's keys, so adding one writes the
+  keys it has now plus the new one; a line that comes out the keymap's own is dropped, so the
+  command follows the keymap again. A key another command has is taken from it only after
+  `Confirm.reassignKey`, and written as that command's keys without it. The palette's keys are
+  `palette.keys`, never `keys.palette.show` (`Keybindings.userLayer`): its row writes them there,
+  and no edit may take its last key. The list shows and edits the keys with the strip along the
+  bottom (`layered(…, false, …)`): the `vertical` ones are the keymap's alone, never the user's.
+  It records through `SettingsWindow.record`, the palette keys' recorder, so one key is waited for
+  at a time and Escape or closing the window cancels it.
 - **A menu's keys are shown, never registered** (`MenuChord`). JavaFX puts a `MenuButton`'s and
   a context menu's accelerators into the scene, where a bare one fires under the palette's text
   field and any other runs a second time. `MenuChord` is a `KeyCombination` that names the

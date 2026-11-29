@@ -219,6 +219,13 @@ final class SettingsPages {
                     "shortcuts bindings palette",
                     Command.PALETTE_KEYS),
             new Row(
+                    Page.KEYS,
+                    "settings.card.commandKeys",
+                    "settings.commandKeys.title",
+                    "settings.commandKeys.description",
+                    "keys shortcuts shortcut keymap bindings keybindings chords record rebind conflicts customise customize",
+                    Command.EDIT_KEYS),
+            new Row(
                     Page.BACKUP,
                     "settings.card.configuration",
                     "settings.exportImport.title",
