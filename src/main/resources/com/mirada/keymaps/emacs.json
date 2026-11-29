@@ -37,6 +37,8 @@
     "bookmark.list": "C-S-j",
     "tool.properties": ["i", "M-1"],
     "tool.thumbnails": ["t", "M-2"],
+    "view.nextRegion": "f6",
+    "view.previousRegion": "S-f6",
     "window.escape": ["escape", "C-g"],
     "app.settings": "C-,",
     "help.keyboardShortcuts": "C-h",
