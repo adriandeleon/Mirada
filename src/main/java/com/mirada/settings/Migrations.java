@@ -101,6 +101,9 @@ final class Migrations {
     static final Schema SESSION =
             new Schema(Session.FILE_NAME, Session.SCHEMA_VERSION, Map.of(1, UnaryOperator.identity()));
 
+    /** A kept edit, {@code recovery/edit-<id>.json} ({@link EditRecovery}), versioned from its first release. */
+    static final Schema EDIT = new Schema("recovery/edit.json", EditRecovery.SCHEMA_VERSION, Map.of());
+
     private Migrations() {}
 
     /**

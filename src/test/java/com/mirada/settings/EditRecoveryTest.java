@@ -57,9 +57,11 @@ class EditRecoveryTest {
     @Test
     void aFileThatWillNotReadIsSkipped() throws Exception {
         Path folder = Files.createDirectories(dir.resolve(EditRecovery.FOLDER));
-        Files.writeString(folder.resolve("edit-broken.properties"), "image=/a.jpg\ncrop=NaN,0,1,1\nturns=1\n");
-        Files.writeString(folder.resolve("edit-none.properties"), "image=/a.jpg\nturns=0\n");
-        Files.writeString(folder.resolve("edit-newer.properties"), "schemaVersion=99\nimage=/a.jpg\nturns=1\n");
+        Files.writeString(
+                folder.resolve("edit-broken.json"), "{\"image\":\"/a.jpg\",\"crop\":\"NaN,0,1,1\",\"turns\":1}");
+        Files.writeString(folder.resolve("edit-none.json"), "{\"image\":\"/a.jpg\",\"turns\":0}");
+        Files.writeString(folder.resolve("edit-newer.json"), "{\"schemaVersion\":99,\"image\":\"/a.jpg\",\"turns\":1}");
+        Files.writeString(folder.resolve("edit-garbled.json"), "not json");
         assertTrue(new EditRecovery(dir, FileWrites.direct()).left().isEmpty());
     }
 
@@ -73,6 +75,6 @@ class EditRecoveryTest {
 
     @Test
     void keptEditsAreNotExported() {
-        assertFalse(ConfigExport.exported(Path.of(EditRecovery.FOLDER, "edit-1.properties")));
+        assertFalse(ConfigExport.exported(Path.of(EditRecovery.FOLDER, "edit-1.json")));
     }
 }

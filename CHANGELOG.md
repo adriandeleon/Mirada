@@ -26,6 +26,7 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 - **The editor has a right-click menu.** A right-click on the picture you are cropping, the Menu
   key or Shift+F10 opens the editor's tools (turn, flip, the next shape, Undo, Redo, Reset), then
   Save and Cancel. A right-click no longer drags the crop box.
+
 - **Help → Doctor checks what Mirada needs from your system.** One row each for the image codecs
   (libjpeg-turbo, libwebp, libheif, libjxl: loaded or not, bundled or the system's, and which
   version), the config folder, the trash, Linux's print dialog and the Java runtime, with a status
@@ -67,6 +68,7 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 - **Mirada wears Caret & Ink by default.** Follow the System, the default theme, now shows
   Editora's Caret & Ink pair (its teal accent and its grounds), light or dark as the system is.
   Mirada's earlier look is still there as Light and Dark in Settings › Appearance.
+
 - **Where Mirada was is kept apart from your settings.** The window's place, the open panels, the
   recent folders and the last zoom are in `session.json`, beside `settings.json`, which
   now holds only your preferences. Your existing window place and recent folders move over on the

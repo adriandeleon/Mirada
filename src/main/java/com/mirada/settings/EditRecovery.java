@@ -1,8 +1,6 @@
 package com.mirada.settings;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -48,7 +46,7 @@ public final class EditRecovery {
 
     /** A place for one editor's edit, a file of its own. */
     public Slot slot() {
-        return new Slot(folder.resolve("edit-" + UUID.randomUUID() + ".properties"));
+        return new Slot(folder.resolve("edit-" + UUID.randomUUID() + ".json"));
     }
 
     /** One editor's kept edit: {@link #keep} as it changes, {@link #clear} once nothing is left to lose. */
@@ -69,7 +67,7 @@ public final class EditRecovery {
                 } catch (IOException e) {
                     return; // an unwritable home: nothing kept, the edit still on screen
                 }
-                ConfigFile.write(file, properties, "An edit Mirada had not saved; deleted once it is.");
+                ConfigFile.write(file, properties, Migrations.EDIT);
             });
         }
 
@@ -90,7 +88,7 @@ public final class EditRecovery {
     public List<Kept> left() {
         List<Path> files = new ArrayList<>();
         if (!Files.isDirectory(folder)) return List.of();
-        try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder, "edit-*.properties")) {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder, "edit-*.json")) {
             for (Path file : stream) files.add(file);
         } catch (IOException e) {
             return List.of();
@@ -98,12 +96,10 @@ public final class EditRecovery {
         files.sort(Comparator.comparingLong(EditRecovery::modified));
         List<Kept> kept = new ArrayList<>();
         for (Path file : files) {
-            Properties properties = new Properties();
-            try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                properties.load(in);
-            } catch (IOException | IllegalArgumentException e) {
-                continue;
-            }
+            // JSON as every config file is (PLAT-14); a broken one is set aside, a newer one skipped.
+            ConfigFile.Result read = ConfigFile.read(file, Migrations.EDIT);
+            if (read.outcome() != ConfigFile.Outcome.READ) continue;
+            Properties properties = read.properties();
             Kept one = kept(file, properties);
             if (one != null) kept.add(one);
         }
@@ -115,10 +111,9 @@ public final class EditRecovery {
         writes.execute(() -> delete(kept.file()));
     }
 
-    /** A kept edit's file as properties. Pure. */
+    /** A kept edit's file as flat keys, which {@link ConfigFile#write} writes as JSON. Pure. */
     static Properties properties(Path image, Edit edit, String shape) {
         Properties p = new Properties();
-        p.setProperty(Migrations.VERSION_KEY, Integer.toString(SCHEMA_VERSION));
         p.setProperty("image", image.toAbsolutePath().toString());
         p.setProperty("turns", Integer.toString(edit.turns()));
         p.setProperty("flipH", Boolean.toString(edit.flipH()));
