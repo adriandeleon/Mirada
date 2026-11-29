@@ -223,7 +223,11 @@ class SettingsCommandsTest {
             Thread answer = WindowFixture.answerNextDialog(pane -> WindowFixture.press(pane, "Cancel"));
             window.run(Command.IMPORT_CONFIG);
             answer.join();
-            Thread.sleep(200);
+            int said = window.said().size();
+            // The answer is taken on the FX thread, where the question was asked: once the queue has
+            // run past it, a cancelled import has returned, and nothing was said or applied.
+            FxTestSupport.drain();
+            assertEquals(said, window.said().size(), "cancelled: nothing said");
             assertEquals(Settings.ThemeChoice.LIGHT, window.settings.theme());
             fx(() -> window.settings.setTheme(Settings.ThemeChoice.SYSTEM));
 

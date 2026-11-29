@@ -7,9 +7,11 @@ import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import com.mirada.Await;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -164,8 +166,7 @@ class SingleInstanceTest {
     @Test
     void theBackgroundClaimListensSoon(@TempDir Path dir) throws Exception {
         try (SingleInstance first = SingleInstance.claimInBackground(dir)) {
-            long deadline = System.nanoTime() + 5_000_000_000L;
-            while (!first.listening() && System.nanoTime() < deadline) Thread.sleep(5);
+            assertTrue(Await.threadsEnd(Duration.ofSeconds(5), "single-instance-claim"), "the claim still running");
             assertTrue(first.listening());
             assertTrue(first.primary());
         }
@@ -175,7 +176,8 @@ class SingleInstanceTest {
     void closingBeforeTheClaimRanLeavesNothingBehind(@TempDir Path dir) throws Exception {
         SingleInstance first = SingleInstance.claimInBackground(dir);
         first.close();
-        Thread.sleep(200);
+        // The claim, closed before or as it ran, has given up once its thread ends.
+        assertTrue(Await.threadsEnd(Duration.ofSeconds(5), "single-instance-claim"), "the claim still running");
         assertFalse(first.listening());
         assertFalse(Files.exists(SingleInstance.socketPath(dir)));
         // And the lock went with it: the next is primary.

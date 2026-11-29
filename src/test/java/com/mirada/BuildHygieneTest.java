@@ -183,6 +183,53 @@ class BuildHygieneTest {
         assertEquals(List.of(), untagged, "these start JavaFX but are not @Tag(\"fx\")");
     }
 
+    // ---- Tests do not sleep (QUAL-07) ----
+
+    /** A sleep on {@code Thread} or a {@code TimeUnit}, or a park with a time. */
+    private static final Pattern SLEEP = Pattern.compile("\\bThread\\s*\\.\\s*sleep\\s*\\("
+            + "|\\b(?:NANOSECONDS|MICROSECONDS|MILLISECONDS|SECONDS|MINUTES|HOURS|DAYS)\\s*\\.\\s*sleep\\s*\\("
+            + "|\\bpark(?:Nanos|Until)\\s*\\(");
+
+    /**
+     * No test sleeps: each waits on the thing itself, a latch or future the code completes, a
+     * thread joined, the FX queue drained, or {@code FxTestSupport.waitUntil}, which re-checks on
+     * each pulse (docs/testing.md, "Waiting"). The headless driver's {@code wait} step lets pulses
+     * pass rather than sleeping, so no class under {@code src/test} is excepted.
+     */
+    @Test
+    void noTestSleeps() throws IOException {
+        List<String> found = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(REPO.resolve("src/test/java"))) {
+            for (Path file :
+                    files.filter(f -> f.toString().endsWith(".java")).sorted().toList()) {
+                String name = REPO.relativize(file).toString().replace('\\', '/');
+                found.addAll(sleeps(name, read(name)));
+            }
+        }
+        assertTrue(found.isEmpty(), "tests that sleep; wait on the thing itself:\n" + String.join("\n", found));
+    }
+
+    /** Where in {@code source} a line sleeps. */
+    static List<String> sleeps(String name, String source) {
+        List<String> found = new ArrayList<>();
+        String[] lines = source.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            if (SLEEP.matcher(lines[i]).find()) found.add(name + ":" + (i + 1) + ": " + lines[i].strip());
+        }
+        return found;
+    }
+
+    @Test
+    void aSleepOrATimedParkIsFoundAndAWaitIsNot() {
+        // Joined, so this file does not hold what it looks for.
+        String sleep = "sleep(";
+        assertEquals(List.of("A.java:2: Thread." + sleep + "5);"), sleeps("A.java", "a();\nThread." + sleep + "5);"));
+        assertEquals(1, sleeps("A.java", "TimeUnit.SECONDS." + sleep + "1);").size());
+        assertEquals(1, sleeps("A.java", "LockSupport.park" + "Nanos(1000);").size());
+        assertTrue(sleeps("A.java", "latch.await(5, TimeUnit.SECONDS);\nthread.join();\nsleepy();")
+                .isEmpty());
+    }
+
     // ---- Javadoc sits on its member (DOCS-15) ----
 
     /**

@@ -57,14 +57,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/29"
     },
     {
-      "rule": "QUAL-07",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/quality/#qual-07",
-      "kind": "pending",
-      "reason": "Some tests wait a fixed time instead of waiting for the work to finish.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/29"
-    },
-    {
       "rule": "KBD-10",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/keyboard/#kbd-10",

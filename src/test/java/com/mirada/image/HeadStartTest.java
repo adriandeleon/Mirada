@@ -3,11 +3,14 @@ package com.mirada.image;
 import java.lang.reflect.Field;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.mirada.Await;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,9 +53,9 @@ class HeadStartTest {
         state().set(before);
     }
 
-    private static Object waitForStart() throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (state().get() == null && System.nanoTime() < deadline) Thread.sleep(5);
+    /** Waits for the head starts begun to have run: listed the folder, and decoded or given up. */
+    private static @Nullable Object waitForStart() throws Exception {
+        assertTrue(Await.threadsEnd(Duration.ofSeconds(10), "head-start"), "the head start still running");
         return state().get();
     }
 
@@ -84,7 +87,7 @@ class HeadStartTest {
         HeadStart.begin(List.of(fixture("red-blue.png").toString()));
         HeadStart.begin(List.of(
                 fixture("red-blue.png").resolveSibling("missing-folder/x.jpg").toString()));
-        Thread.sleep(200);
+        waitForStart();
         assertSame(null, state().get());
         assertFalse(HeadStart.canStartEarly(com.mirada.folder.ImageFormats.Decoder.JAVAFX));
         assertTrue(HeadStart.canStartEarly(com.mirada.folder.ImageFormats.Decoder.TURBOJPEG));
