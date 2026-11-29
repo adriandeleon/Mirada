@@ -65,6 +65,12 @@ class BookmarksWindowTest {
     @BeforeEach
     void open() throws Exception {
         FxTestSupport.start();
+        // The keys are the app's, global: whatever an earlier test in this JVM left, these start
+        // from Mirada's own.
+        fx(() -> Keybindings.use(
+                com.mirada.settings.Settings.DEFAULT_KEYMAP,
+                java.util.Map.of(),
+                com.mirada.settings.Settings.defaultPaletteKeys(com.mirada.os.Os.isMac())));
         photos = WindowFixture.threeImages(dir.resolve("photos"));
         bookmarks = new Bookmarks(dir.resolve("bookmarks.json"));
         bookmarks.toggle(photos.resolve("a.png").toAbsolutePath(), false);
@@ -237,7 +243,11 @@ class BookmarksWindowTest {
         } catch (AssertionError e) {
             throw new AssertionError(
                     e.getMessage() + "; dialogs answered: " + shown + ", selected: " + selectedName() + ", note: "
-                            + bookmarks.note(photos.resolve("b.png").toAbsolutePath()) + ", windows: "
+                            + bookmarks.note(photos.resolve("b.png").toAbsolutePath()) + ", F2 runs: "
+                            + call(() -> Keybindings.current().commandFor(Command.Context.BOOKMARKS, "f2"))
+                            + ", focus: "
+                            + call(() -> String.valueOf(stage.getScene().getFocusOwner()))
+                            + ", windows: "
                             + call(() -> javafx.stage.Window.getWindows().stream()
                                     .map(w -> w.getClass().getSimpleName() + (w.isShowing() ? "+" : "-"))
                                     .toList()),
