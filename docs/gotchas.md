@@ -328,8 +328,12 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
 - **Keys come from a keymap, never from code** (KBD-09, KBD-11). `keymaps/cua.json` (Mirada's own
   keys), `cua.mac.json` (Cmd for Ctrl, with Finder's and Preview's keys: ⌘⌫ to trash, as a Mac's
   Delete is Backspace, which steps back; Return to rename, as F2 is a brightness key; ⌘L, ⌘I, ⌃⌘F)
-  and `emacs.json` bind ids to `KeyChord` tokens, the shown one first; `keymap` in the settings
-  picks one. `Keybindings.layered` is the one place the layers go on: the keymap, its `vertical`
+  and `emacs.json` bind ids to `KeyChord` tokens, the shown one first, as do `intellij.json`,
+  `vscode.json` and `sublime.json` (KBD-10: CUA's file with each editor's keys for the commands it
+  has too, each with a `.mac.json`; no file inherits from another, so a key added to CUA goes into
+  all four of its copies); `keymap` in the settings picks one. The palette's keys are the
+  `palette.keys` setting in every keymap, laid on as the user's, so a keymap's `palette.show` is never
+  what opens it: IntelliJ's Find Action, Ctrl+Shift+A, cannot open the palette from the keymap. `Keybindings.layered` is the one place the layers go on: the keymap, its `vertical`
   bindings while the strip stands down the side (`Command.vertical`, set by
   `ViewerWindow.stepAlong`: Up and Down step and Left and Right pan, and `chord()`, the floating
   arrows and the shortcuts window follow), then the user's (`keys.<id>` in the settings, blank to

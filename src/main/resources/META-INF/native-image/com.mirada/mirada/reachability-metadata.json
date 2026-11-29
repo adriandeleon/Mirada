@@ -3140,6 +3140,24 @@
       "glob": "com/mirada/keymaps/emacs.mac.json"
     },
     {
+      "glob": "com/mirada/keymaps/intellij.json"
+    },
+    {
+      "glob": "com/mirada/keymaps/intellij.mac.json"
+    },
+    {
+      "glob": "com/mirada/keymaps/sublime.json"
+    },
+    {
+      "glob": "com/mirada/keymaps/sublime.mac.json"
+    },
+    {
+      "glob": "com/mirada/keymaps/vscode.json"
+    },
+    {
+      "glob": "com/mirada/keymaps/vscode.mac.json"
+    },
+    {
       "glob": "com/mirada/pauta.json"
     },
     {

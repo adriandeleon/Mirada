@@ -10,6 +10,13 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Added
 
+- **IntelliJ IDEA, VS Code and Sublime Text keymaps.** Settings → Keys → Keymap now offers them
+  beside CUA and Emacs. Each keeps Mirada's viewing keys and takes the editor's own for what an
+  editor does too: IntelliJ IDEA goes to an image with Ctrl+Shift+N (⌘⇧O on a Mac), opens recent
+  folders with Ctrl+E, Settings with Ctrl+Alt+S and closes with Ctrl+F4, and Alt+1 and Alt+7 open
+  the thumbnails and the properties; VS Code opens recent folders with Ctrl+R. Sublime Text's keys
+  are CUA's.
+
 - **The editor has a right-click menu.** A right-click on the picture you are cropping, the Menu
   key or Shift+F10 opens the editor's tools (turn, flip, the next shape, Undo, Redo, Reset), then
   Save and Cancel. A right-click no longer drags the crop box.

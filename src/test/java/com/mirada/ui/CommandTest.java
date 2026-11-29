@@ -29,6 +29,8 @@ class CommandTest {
     private static final Keybindings PC_SIDE = Keybindings.layered(Keymap.load("cua", false), true, Map.of());
     private static final Keybindings MAC = Keybindings.layered(Keymap.load("cua", true), false, Map.of());
     private static final Keybindings EMACS = Keybindings.layered(Keymap.load("emacs", false), false, Map.of());
+    /** The keymaps after an editor's (KBD-10). */
+    private static final List<String> EDITORS = List.of("intellij", "vscode", "sublime");
 
     /** A press on Linux or Windows, in the viewer. */
     private static @Nullable Command key(String token) {
@@ -66,7 +68,7 @@ class CommandTest {
         for (String file : List.of("emacs.json", "cua.json", "cua.mac.json")) {
             assertNotNull(Keymap.class.getResource("/com/mirada/keymaps/" + file), file);
         }
-        assertEquals(List.of("cua", "emacs"), Keymap.PRESETS);
+        assertEquals(List.of("cua", "emacs", "intellij", "vscode", "sublime"), Keymap.PRESETS);
         assertEquals(Settings.DEFAULT_KEYMAP, Keymap.DEFAULT);
         assertEquals("Emacs", Keymap.load("emacs", false).name());
         assertEquals("cua", Keymap.resolve("vim"));
@@ -79,6 +81,86 @@ class CommandTest {
             }
         }
         assertEquals("CUA", Keymap.name("vim"));
+    }
+
+    /** KBD-10: IntelliJ IDEA's, VS Code's and Sublime Text's keymaps ship too, each with a Mac variant. */
+    @Test
+    void theEditorsKeymapsShipWithMacVariants() {
+        for (String id : EDITORS) {
+            for (String file : List.of(id + ".json", id + ".mac.json")) {
+                assertNotNull(Keymap.class.getResource("/com/mirada/keymaps/" + file), file);
+            }
+        }
+        assertEquals("IntelliJ IDEA", Keymap.name("intellij"));
+        assertEquals("VS Code", Keymap.name("vscode"));
+        assertEquals("Sublime Text", Keymap.name("sublime"));
+    }
+
+    /** KBD-10: every command CUA gives a key keeps one in each editor's keymap, on either OS and either side. */
+    @Test
+    void theEditorsKeymapsBindEveryCommandCuaBinds() {
+        for (String id : EDITORS) {
+            for (boolean mac : new boolean[] {false, true}) {
+                for (boolean vertical : new boolean[] {false, true}) {
+                    Keybindings cua = Keybindings.layered(Keymap.load("cua", mac), vertical, Map.of());
+                    Keybindings keys = Keybindings.layered(Keymap.load(id, mac), vertical, Map.of());
+                    for (Command command : Command.values()) {
+                        if (cua.chords(command).isEmpty()) continue;
+                        assertFalse(
+                                keys.chords(command).isEmpty(),
+                                command.id() + " in " + id + (mac ? ".mac" : "")
+                                        + (vertical ? ", strip at the side" : ""));
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * KBD-10: a Mac variant has Cmd for each command CUA's Mac keymap gives Cmd, and the others none:
+     * no Cmd off a Mac, where JavaFX has no such key.
+     */
+    @Test
+    void theEditorsMacKeymapsUseCmdWhereCuasDoes() {
+        Keymap cuaMac = Keymap.load("cua", true);
+        for (String id : EDITORS) {
+            Keymap mac = Keymap.load(id, true);
+            cuaMac.bindings().forEach((command, tokens) -> {
+                if (tokens.stream().anyMatch(token -> token.startsWith("Cmd-")))
+                    assertTrue(
+                            mac.bindings().getOrDefault(command, List.of()).stream()
+                                    .anyMatch(token -> token.startsWith("Cmd-")),
+                            command + " in " + id + ".mac");
+            });
+            Keymap pc = Keymap.load(id, false);
+            for (Map<String, List<String>> section : List.of(pc.bindings(), pc.vertical(), pc.lists())) {
+                section.forEach((command, tokens) -> tokens.forEach(
+                        token -> assertFalse(token.contains("Cmd-"), token + " for " + command + " in " + id)));
+            }
+        }
+    }
+
+    /** KBD-10: each editor's keys for what it shares with Mirada: going to a file, recent files, settings, closing. */
+    @Test
+    void theEditorsKeymapsTakeTheirEditorsKeys() {
+        Keybindings intellij = Keybindings.layered(Keymap.load("intellij", false), false, Map.of());
+        assertEquals(Command.GO_TO_IMAGE, intellij.commandFor(Command.Context.VIEWER, "C-S-n"));
+        assertEquals(Command.OPEN_RECENT, intellij.commandFor(Command.Context.VIEWER, "C-e"));
+        assertEquals(Command.SETTINGS, intellij.commandFor(Command.Context.VIEWER, "C-M-s"));
+        assertEquals(Command.CLOSE, intellij.commandFor(Command.Context.VIEWER, "C-f4"));
+        assertEquals(Command.THUMBNAILS, intellij.commandFor(Command.Context.VIEWER, "M-1"));
+        assertEquals(Command.INFO, intellij.commandFor(Command.Context.VIEWER, "M-7"));
+        Keybindings intellijMac = Keybindings.layered(Keymap.load("intellij", true), false, Map.of());
+        assertEquals(Command.GO_TO_IMAGE, intellijMac.commandFor(Command.Context.VIEWER, "Cmd-S-o"));
+        assertEquals(Command.OPEN_RECENT, intellijMac.commandFor(Command.Context.VIEWER, "Cmd-e"));
+        for (boolean mac : new boolean[] {false, true}) {
+            Keybindings vscode = Keybindings.layered(Keymap.load("vscode", mac), false, Map.of());
+            assertEquals(Command.OPEN_RECENT, vscode.commandFor(Command.Context.VIEWER, "C-r"));
+            assertEquals(Command.GO_TO_IMAGE, vscode.commandFor(Command.Context.VIEWER, mac ? "Cmd-p" : "C-p"));
+            Keybindings sublime = Keybindings.layered(Keymap.load("sublime", mac), false, Map.of());
+            assertEquals(Command.GO_TO_IMAGE, sublime.commandFor(Command.Context.VIEWER, mac ? "Cmd-p" : "C-p"));
+            assertEquals(Command.PALETTE, sublime.commandFor(Command.Context.VIEWER, mac ? "Cmd-S-p" : "C-S-p"));
+        }
     }
 
     /** TABS-13: each tool panel's command is tool.<id>, and Emacs's M-1 and M-2 open them in order. */

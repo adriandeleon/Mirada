@@ -65,14 +65,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/29"
     },
     {
-      "rule": "KBD-10",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/keyboard/#kbd-10",
-      "kind": "pending",
-      "reason": "Mirada has no IntelliJ, VS Code or Sublime keymaps yet.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/30"
-    },
-    {
       "rule": "KBD-12",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/keyboard/#kbd-12",
