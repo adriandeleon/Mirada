@@ -41,6 +41,15 @@ final class Confirm {
                 tr("confirm.discardEdit.action"));
     }
 
+    /** An edit an earlier Mirada did not save, offered back at start (DIAG-08). */
+    static Question reopenEdit(String name) {
+        return new Question(
+                tr("confirm.reopenEdit.title"),
+                tr("confirm.reopenEdit.header", name),
+                tr("confirm.reopenEdit.message"),
+                tr("confirm.reopenEdit.action"));
+    }
+
     /**
      * Saving over a file the save dialog never asked about: the extension Mirada added made the name
      * of one that exists.

@@ -153,14 +153,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/36"
     },
     {
-      "rule": "DIAG-08",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/diagnostics/#diag-08",
-      "kind": "pending",
-      "reason": "An unsaved edit is not kept to be offered back after a crash.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/36"
-    },
-    {
       "rule": "PAL-08",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/templates/command-palette/#pal-08",

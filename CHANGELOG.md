@@ -14,6 +14,10 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
   key or Shift+F10 opens the editor's tools (turn, flip, the next shape, Undo, Redo, Reset), then
   Save and Cancel. A right-click no longer drags the crop box.
 
+- **An unsaved edit survives a crash.** While you crop, turn or flip, Mirada keeps a copy of the
+  edit; if it ends before you save or discard it, the next start offers to reopen it in the editor,
+  still unsaved. Cancel keeps it for another start.
+
 ### Changed
 
 - **Mirada is built to Pauta 6.2.0.** About, the Pauta window and the version text name

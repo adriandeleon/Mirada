@@ -14,7 +14,8 @@ import java.util.zip.ZipOutputStream;
 /**
  * Export Configuration (SET-12, Pauta 4.0.1): the config folder as a timestamped {@code .zip};
  * {@link ConfigImport} reads one back. What is only this run's stays out: the session logs, the
- * files kept aside ({@code .bak}) and half-written ones ({@code .tmp}).
+ * files kept aside ({@code .bak}), half-written ones ({@code .tmp}) and the unsaved edits kept for
+ * a crash ({@link EditRecovery}).
  *
  * <p>No JavaFX, so it runs off the FX thread; the javafx-app-template's {@code ConfigExporter}.
  */
@@ -32,7 +33,11 @@ public final class ConfigExport {
     /** Whether a path relative to the config folder belongs in an export. */
     static boolean exported(Path relative) {
         String name = String.valueOf(relative.getFileName());
-        return !name.endsWith(".log") && !name.endsWith(".bak") && !name.endsWith(".tmp") && !name.startsWith(".");
+        return !name.endsWith(".log")
+                && !name.endsWith(".bak")
+                && !name.endsWith(".tmp")
+                && !name.startsWith(".")
+                && !relative.startsWith(EditRecovery.FOLDER);
     }
 
     /**

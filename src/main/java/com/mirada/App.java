@@ -264,6 +264,8 @@ public final class App extends Application {
         if (!args.isEmpty()) window.open(paths(args));
         window.show();
         Startup.mark("window-shown");
+        // An edit a crash cut short is offered back once, by the first window, after its image (DIAG-08).
+        window.offerKeptEdits();
         // After the first image is asked for, so a launch with an argument starts decoding first. A
         // macOS launch by double-click has no argument; its file has waited for this.
         if (Startup.enabled()) System.out.println("[perf] open-file handler: " + openFiles);
