@@ -1,12 +1,12 @@
 package com.mirada.ui;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -71,11 +71,10 @@ class SameOnEveryOsFxTest {
             });
             try {
                 // The menu bar is built after the first paint, or half a second after start without one.
-                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-                while (call(() -> FxTestSupport.field(window, "afterFirstPaint") != null)) {
-                    if (System.nanoTime() > deadline) throw new AssertionError("the menu bar was never built");
-                    Thread.sleep(50);
-                }
+                FxTestSupport.waitUntil(
+                        "the menu bar to be built",
+                        Duration.ofSeconds(10),
+                        () -> FxTestSupport.field(window, "afterFirstPaint") == null);
                 commands.put(
                         kind,
                         Arrays.stream(Command.values())

@@ -9,9 +9,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -169,22 +173,43 @@ final class WindowFixture implements AutoCloseable {
 
     /**
      * Answers the next dialog to show (a confirmation, Rename, a note) as the user would: {@code how}
-     * acts on its pane, on the FX thread, while the code that showed it waits in showAndWait. Started
-     * before the command that shows it, as that command does not return until it is answered.
+     * acts on its pane, on the FX thread, while the code that showed it waits in showAndWait. Called
+     * before the command that shows it, as that command does not return until it is answered. The
+     * first dialog showing at a pulse is answered there, inside showAndWait's loop; the thread
+     * returned ends once it has, or after 20 seconds unanswered, and throws what {@code how} threw.
      */
     static Thread answerNextDialog(Consumer<DialogPane> how) {
+        CompletableFuture<@Nullable Void> answered = new CompletableFuture<>();
+        // Looked for on every pulse, which go on inside a dialog's own event loop (showAndWait):
+        // the first dialog showing is answered, as the old poll did, but on the frame clock rather
+        // than a sleep. A window joins the window list before it shows, so a list listener can pass
+        // a dialog over (QUAL-07).
+        javafx.animation.AnimationTimer[] timer = new javafx.animation.AnimationTimer[1];
+        timer[0] = new javafx.animation.AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                DialogPane pane = showingDialog();
+                if (pane == null) return;
+                stop();
+                try {
+                    how.accept(pane);
+                    answered.complete(null);
+                } catch (Throwable t) {
+                    answered.completeExceptionally(t);
+                }
+            }
+        };
+        try {
+            fx(timer[0]::start);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
         Thread answerer = new Thread(
                 () -> {
                     try {
-                        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20);
-                        while (System.nanoTime() < deadline) {
-                            DialogPane pane = call(WindowFixture::showingDialog);
-                            if (pane != null) {
-                                fx(() -> how.accept(pane));
-                                return;
-                            }
-                            Thread.sleep(20);
-                        }
+                        answered.get(20, TimeUnit.SECONDS);
+                    } catch (TimeoutException e) {
+                        Platform.runLater(timer[0]::stop);
                     } catch (Exception e) {
                         throw new IllegalStateException(e);
                     }
@@ -195,13 +220,18 @@ final class WindowFixture implements AutoCloseable {
         return answerer;
     }
 
+    private static @Nullable DialogPane dialogOf(Window window) {
+        return window.isShowing()
+                        && window.getScene() != null
+                        && window.getScene().getRoot() instanceof DialogPane pane
+                ? pane
+                : null;
+    }
+
     private static @Nullable DialogPane showingDialog() {
         for (Window window : Window.getWindows()) {
-            if (window.isShowing()
-                    && window.getScene() != null
-                    && window.getScene().getRoot() instanceof DialogPane pane) {
-                return pane;
-            }
+            DialogPane pane = dialogOf(window);
+            if (pane != null) return pane;
         }
         return null;
     }

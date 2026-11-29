@@ -1,9 +1,12 @@
 package com.mirada.ui;
 
+import java.lang.ref.Reference;
+import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -15,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import javafx.animation.Animation;
 import javafx.scene.input.KeyCode;
 
+import com.mirada.Await;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -46,13 +50,18 @@ class ClosedWindowTest {
     private static Set<String> windowThreads() {
         Set<String> names = new TreeSet<>();
         for (Thread thread : Thread.getAllStackTraces().keySet()) {
-            String name = thread.getName();
-            if (thread.isAlive()
-                    && (name.startsWith("decoder-") || name.equals("previews") || name.startsWith("thumbnails-"))) {
-                names.add(name + "#" + thread.threadId());
-            }
+            if (thread.isAlive() && isWindows(thread)) names.add(name(thread));
         }
         return names;
+    }
+
+    private static boolean isWindows(Thread thread) {
+        String name = thread.getName();
+        return name.startsWith("decoder-") || name.equals("previews") || name.startsWith("thumbnails-");
+    }
+
+    private static String name(Thread thread) {
+        return thread.getName() + "#" + thread.threadId();
     }
 
     private static Set<Long> nonDaemonThreads() {
@@ -70,6 +79,7 @@ class ClosedWindowTest {
         Set<String> threadsBefore = windowThreads();
         Set<Long> nonDaemonBefore = nonDaemonThreads();
         List<WeakReference<ViewerWindow>> closed = new ArrayList<>();
+        ReferenceQueue<ViewerWindow> collected = new ReferenceQueue<>();
         List<Animation> timers = new ArrayList<>();
 
         for (int round = 0; round < 3; round++) {
@@ -96,12 +106,15 @@ class ClosedWindowTest {
 
             fixture.close();
             timers.addAll(call(() -> animations(fixture.window)));
-            closed.add(new WeakReference<>(fixture.window));
+            closed.add(new WeakReference<>(fixture.window, collected));
             assertEquals(List.of(), WindowFixture.others(fixture.stage), "a tool window outlived the viewer");
         }
 
+        // The closed windows' threads, each joined as it ends.
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (!windowThreads().equals(threadsBefore) && System.nanoTime() < deadline) Thread.sleep(20);
+        Await.threadsEnd(
+                Duration.ofNanos(deadline - System.nanoTime()),
+                thread -> isWindows(thread) && !threadsBefore.contains(name(thread)));
         assertEquals(threadsBefore, windowThreads(), "threads of closed windows still running");
         assertEquals(nonDaemonBefore, nonDaemonThreads(), "a closed window left a thread that keeps the JVM up");
         List<String> playing = call(() -> timers.stream()
@@ -113,10 +126,13 @@ class ClosedWindowTest {
         // Nothing outside the windows (a static, a toolkit listener, a running timer) holds them.
         timers.clear();
         FxToolkit.cleanupStages();
-        while (closed.stream().anyMatch(ref -> ref.get() != null) && System.nanoTime() < deadline + 10_000_000_000L) {
+        // The collector queues each window's reference as it clears it: wait on the queue, asking for
+        // a collection again each time it has not come within a twentieth of a second.
+        int held = closed.size();
+        while (held > 0 && System.nanoTime() < deadline + 10_000_000_000L) {
             System.gc();
             FxTestSupport.drain();
-            Thread.sleep(50);
+            for (Reference<?> cleared = collected.remove(50); cleared != null; cleared = collected.poll()) held--;
         }
         assertEquals(0, closed.stream().filter(ref -> ref.get() != null).count(), "a closed window is still held");
     }
