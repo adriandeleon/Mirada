@@ -37,6 +37,8 @@
     "bookmark.list": "Cmd-S-b",
     "tool.properties": ["i", "Cmd-i"],
     "tool.thumbnails": "t",
+    "view.nextRegion": ["f6", "M-pagedown"],
+    "view.previousRegion": ["S-f6", "M-pageup"],
     "window.escape": "escape",
     "app.settings": "Cmd-,",
     "help.keyboardShortcuts": ["Cmd-?", "Cmd-/", "Cmd-S-/"],
