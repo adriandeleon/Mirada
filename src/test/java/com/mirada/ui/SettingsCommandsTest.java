@@ -43,6 +43,7 @@ class SettingsCommandsTest {
 
     @AfterEach
     void cleanUp() throws Exception {
+        WindowFixture.stopAnswering();
         FileDialogs.answeredBy(null);
         FxToolkit.cleanupStages();
         fx(() -> Keybindings.use(Settings.DEFAULT_KEYMAP, Map.of(), Settings.defaultPaletteKeys(Os.isMac())));

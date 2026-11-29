@@ -171,6 +171,21 @@ final class WindowFixture implements AutoCloseable {
                 .toList());
     }
 
+    /** The answerers still waiting, each stopped by {@link #stopAnswering} as its test ends. */
+    private static final java.util.Set<javafx.animation.AnimationTimer> WAITING =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Stops every answerer still waiting for its dialog, so none outlives its test and answers the
+     * next one's dialog with this one's answer. Each FX test's {@code @AfterEach} calls it.
+     */
+    static void stopAnswering() throws Exception {
+        fx(() -> {
+            for (javafx.animation.AnimationTimer timer : WAITING) timer.stop();
+            WAITING.clear();
+        });
+    }
+
     /**
      * Answers the next dialog to show (a confirmation, Rename, a note) as the user would: {@code how}
      * acts on its pane, on the FX thread, while the code that showed it waits in showAndWait. Called
@@ -191,6 +206,7 @@ final class WindowFixture implements AutoCloseable {
                 DialogPane pane = showingDialog();
                 if (pane == null) return;
                 stop();
+                WAITING.remove(this);
                 try {
                     how.accept(pane);
                     answered.complete(null);
@@ -200,7 +216,10 @@ final class WindowFixture implements AutoCloseable {
             }
         };
         try {
-            fx(timer[0]::start);
+            fx(() -> {
+                WAITING.add(timer[0]);
+                timer[0].start();
+            });
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
@@ -209,7 +228,10 @@ final class WindowFixture implements AutoCloseable {
                     try {
                         answered.get(20, TimeUnit.SECONDS);
                     } catch (TimeoutException e) {
-                        Platform.runLater(timer[0]::stop);
+                        Platform.runLater(() -> {
+                            timer[0].stop();
+                            WAITING.remove(timer[0]);
+                        });
                     } catch (Exception e) {
                         throw new IllegalStateException(e);
                     }
@@ -256,6 +278,7 @@ final class WindowFixture implements AutoCloseable {
 
     @Override
     public void close() throws Exception {
+        stopAnswering();
         fx(() -> {
             if (stage.isShowing()) stage.close();
         });

@@ -67,6 +67,7 @@ class ViewerWindowTest {
 
     @AfterEach
     void cleanUp() throws Exception {
+        WindowFixture.stopAnswering();
         FileDialogs.answeredBy(null);
         FxToolkit.cleanupStages();
         fx(() -> Command.setVertical(false));

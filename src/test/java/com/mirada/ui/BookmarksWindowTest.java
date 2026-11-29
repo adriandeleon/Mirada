@@ -110,6 +110,7 @@ class BookmarksWindowTest {
 
     @AfterEach
     void close() throws Exception {
+        WindowFixture.stopAnswering();
         fx(window::close);
         FxToolkit.cleanupStages();
     }
@@ -232,8 +233,16 @@ class BookmarksWindowTest {
             WindowFixture.type(pane, "The lighthouse, at dawn");
             WindowFixture.press(pane, "Save");
         });
+        List<String> opened = new java.util.concurrent.CopyOnWriteArrayList<>();
+        javafx.collections.ListChangeListener<javafx.stage.Window> watch = change -> {
+            while (change.next())
+                for (javafx.stage.Window w : change.getAddedSubList())
+                    opened.add(w.getClass().getSimpleName());
+        };
+        fx(() -> javafx.stage.Window.getWindows().addListener(watch));
         press(KeyCode.F2);
         answer.join(25_000);
+        fx(() -> javafx.stage.Window.getWindows().removeListener(watch));
         try {
             // Saved through the bookmarks' own write, which may land just after the dialog closes.
             FxTestSupport.waitUntil(
@@ -242,7 +251,8 @@ class BookmarksWindowTest {
                             .equals(bookmarks.note(photos.resolve("b.png").toAbsolutePath())));
         } catch (AssertionError e) {
             throw new AssertionError(
-                    e.getMessage() + "; dialogs answered: " + shown + ", selected: " + selectedName() + ", note: "
+                    e.getMessage() + "; windows opened by F2: " + opened + ", dialogs answered: " + shown
+                            + ", selected: " + selectedName() + ", note: "
                             + bookmarks.note(photos.resolve("b.png").toAbsolutePath()) + ", F2 runs: "
                             + call(() -> Keybindings.current().commandFor(Command.Context.BOOKMARKS, "f2"))
                             + ", focus: "
