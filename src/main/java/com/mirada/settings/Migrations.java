@@ -35,12 +35,14 @@ final class Migrations {
 
     /**
      * {@code settings.properties}. Version 2 only adds {@code schemaVersion} itself: the identity
-     * step.
+     * step. Version 4 moved the session's keys to {@code session.properties}: the identity too, as
+     * {@link Session#load} takes them from the file as read and the settings' next write leaves them
+     * out.
      */
     static final Schema SETTINGS = new Schema(
             Settings.FILE_NAME,
             Settings.SCHEMA_VERSION,
-            Map.of(1, UnaryOperator.identity(), 2, Migrations::panelCommandsRenamed));
+            Map.of(1, UnaryOperator.identity(), 2, Migrations::panelCommandsRenamed, 3, UnaryOperator.identity()));
 
     /**
      * The two tool panels' commands moved from {@code view.*} to {@code tool.*} (TABS-13, Pauta
@@ -69,6 +71,9 @@ final class Migrations {
      */
     static final Schema BOOKMARKS =
             new Schema(Bookmarks.FILE_NAME, Bookmarks.SCHEMA_VERSION, Map.of(1, UnaryOperator.identity()));
+
+    /** {@code session.properties}, versioned from its first release (SET-08). */
+    static final Schema SESSION = new Schema(Session.FILE_NAME, Session.SCHEMA_VERSION, Map.of());
 
     private Migrations() {}
 
