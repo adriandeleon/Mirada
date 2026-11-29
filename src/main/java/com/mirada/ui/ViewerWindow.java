@@ -1121,7 +1121,7 @@ public final class ViewerWindow {
     private void run(Command command) {
         // From a menu while the editor is open: what would change the image under it waits.
         Editor open = editor;
-        if (open != null && open.isShowing() && !duringEdit(command)) {
+        if (open != null && open.isShowing() && !Availability.duringEdit(command)) {
             say(tr("viewer.finishEditing"), MessageLog.Severity.WARNING);
             return;
         }
@@ -1304,65 +1304,6 @@ public final class ViewerWindow {
     private boolean mayClose() {
         Editor open = editor;
         return open == null || open.mayDiscard(this::quit);
-    }
-
-    /** The commands that leave the image alone, so they can run while the editor is open: its own too. */
-    private static boolean duringEdit(Command command) {
-        if (command.context() != Command.Context.VIEWER) return true;
-        return switch (command) {
-            case PALETTE,
-                    COPY_DETAILS,
-                    FULL_SCREEN,
-                    INFO,
-                    ALL_METADATA,
-                    THUMBNAILS,
-                    SETTINGS,
-                    SHORTCUTS,
-                    DOCUMENTATION,
-                    ABOUT,
-                    HOME_PAGE,
-                    RELEASES,
-                    RELEASE_NOTES,
-                    PAUTA,
-                    PAUTA_RULES,
-                    PAUTA_DOCS,
-                    COPY_PAUTA,
-                    CLOSE,
-                    QUIT,
-                    TITLE_BAR_MENUS,
-                    BOOKMARK,
-                    BOOKMARK_FOLDER,
-                    NOTE,
-                    FOLDER_NOTE,
-                    BOOKMARKS,
-                    STATUS_BAR,
-                    MESSAGE_LOG,
-                    COPY_MESSAGES,
-                    CLEAR_MESSAGES,
-                    DEBUG_LOG,
-                    COPY_DEBUG_LOG,
-                    EXPORT_DEBUG_LOG,
-                    CLEAR_DEBUG_LOG,
-                    REPORT_PROBLEM,
-                    CHECK_FOR_UPDATES,
-                    OPEN_RELEASE,
-                    THEME,
-                    LANGUAGE,
-                    KEYMAP,
-                    THUMBNAILS_AT_START,
-                    PROPERTIES_AT_START,
-                    HIDE_CONTROLS_AFTER,
-                    SLIDESHOW_SPEED,
-                    UI_ZOOM,
-                    UI_ZOOM_IN,
-                    UI_ZOOM_OUT,
-                    UI_ZOOM_RESET,
-                    PALETTE_KEYS,
-                    RESET_PALETTE_KEYS,
-                    CHECK_DAILY,
-                    EXPORT_CONFIG -> true;
-            default -> false;
-        };
     }
 
     /** How far one press of a panning key moves the view: a tenth of the window. */
@@ -2070,30 +2011,27 @@ public final class ViewerWindow {
                     ? window.unavailable(command)
                     : tr("viewer.bookmarksWindowNotOpen");
         }
-        if (editing && !duringEdit(command)) return tr("viewer.finishEditingReason");
-        if (command == Command.OPEN_RECENT && settings.recent().isEmpty()) return tr("viewer.noRecentFolder");
-        if (command == Command.TITLE_BAR_MENUS) return TitleBar.titleBarMenusUnavailable();
-        String zoomReason = SettingsCommands.uiZoomUnavailable(command, settings.uiZoom());
-        if (zoomReason != null) return zoomReason;
-        if (command == Command.GO_TO_BOOKMARK && bookmarks.all().isEmpty()) return tr("viewer.nothingBookmarkedReason");
-        String folderReason = command.unavailable(folder.index(), folder.size(), !placeholder.isVisible());
-        if (folderReason == null && command == Command.NEXT_BOOKMARK && bookmarkFrom(1) < 0)
-            return tr("viewer.noBookmarkAfterReason");
-        if (folderReason == null && command == Command.PREVIOUS_BOOKMARK && bookmarkFrom(-1) < 0)
-            return tr("viewer.noBookmarkBeforeReason");
-        if (command == Command.OPEN_RELEASE && updates.releasePage() == null)
-            return updates.state() == UpdateCoordinator.State.NOT_CHECKED
-                    ? tr("viewer.noReleaseKnown")
-                    : tr("viewer.noNewerRelease");
-        if (command == Command.CHECK_FOR_UPDATES && updates.state() == UpdateCoordinator.State.CHECKING)
-            return tr("viewer.alreadyChecking");
-        if (command == Command.COPY_DEBUG_LOG && DebugLog.text().isEmpty()) return tr("viewer.nothingLogged");
-        if (command == Command.COPY_MESSAGES && messages.entries().isEmpty()) return tr("viewer.nothingSaid");
-        if (command == Command.UNDO_TRASH && trashed.isEmpty()) {
-            String trash = Command.trash(Os.isWindows());
-            return Trash.restores() ? tr("viewer.nothingTrashed", trash) : tr("viewer.putBackFromTrash", trash);
-        }
-        return folderReason;
+        return Availability.reason(
+                command,
+                new Availability.State(
+                        editing,
+                        settings.recent().isEmpty(),
+                        TitleBar.titleBarMenusUnavailable(),
+                        settings.uiZoom(),
+                        bookmarks.all().isEmpty(),
+                        folder.index(),
+                        folder.size(),
+                        !placeholder.isVisible(),
+                        () -> bookmarkFrom(1) >= 0,
+                        () -> bookmarkFrom(-1) >= 0,
+                        updates.releasePage() != null,
+                        updates.state() != UpdateCoordinator.State.NOT_CHECKED,
+                        updates.state() == UpdateCoordinator.State.CHECKING,
+                        DebugLog.text().isEmpty(),
+                        messages.entries().isEmpty(),
+                        trashed.isEmpty(),
+                        Trash.restores(),
+                        Os.isWindows()));
     }
 
     private void go(FolderImages next) {
