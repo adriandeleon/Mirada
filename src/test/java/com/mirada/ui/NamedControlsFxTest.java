@@ -108,6 +108,7 @@ class NamedControlsFxTest {
                 Command.SHORTCUTS,
                 Command.DEBUG_LOG,
                 Command.REPORT_PROBLEM,
+                Command.DOCTOR,
                 Command.SETTINGS)) {
             fixture.run(command);
         }

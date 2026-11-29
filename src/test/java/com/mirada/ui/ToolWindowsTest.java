@@ -203,6 +203,54 @@ class ToolWindowsTest {
         assertEquals("Copy as text", call(copy::getText), "reset once closed");
     }
 
+    /**
+     * DIAG-07: the Doctor lists a row a check once they land, a failed row's link opens its page,
+     * Copy as text runs its command, and Escape closes the window.
+     */
+    @Test
+    void theDoctorListsItsChecksAndAFailedRowsLinkOpens() throws Exception {
+        List<com.mirada.diagnostics.Doctor.Check> checks = List.of(
+                new com.mirada.diagnostics.Doctor.Check(
+                        "libheif",
+                        com.mirada.diagnostics.Doctor.Status.FAILED,
+                        "Not loaded.",
+                        "Reinstall.",
+                        AppInfo.RELEASES_URL),
+                new com.mirada.diagnostics.Doctor.Check(
+                        "Runtime", com.mirada.diagnostics.Doctor.Status.OK, "Java 25", null, null));
+        DoctorWindow window =
+                call(() -> new DoctorWindow(() -> checks, ran::add, links::add, ViewerWindow.stylesheet()));
+        fx(() -> window.show(owner));
+        FxTestSupport.waitUntil("the rows", () -> !window.rows().getChildren().isEmpty());
+        assertEquals(6, call(() -> window.rows().getChildren().size()), "three cells a row");
+        Parent root = call(() -> window.stage().getScene().getRoot());
+        fx(() -> named(root, DoctorWindow.linkText(AppInfo.RELEASES_URL)).fire());
+        assertEquals(List.of(AppInfo.RELEASES_URL), links);
+        ButtonBase copy = window.copyButton();
+        fx(copy::fire);
+        assertEquals(List.of(Command.COPY_DOCTOR), ran);
+        assertEquals("Copied", call(copy::getText));
+        press(window.stage(), KeyCode.ESCAPE);
+        assertFalse(call(() -> window.stage().isShowing()));
+        assertEquals("Copy as text", call(copy::getText), "reset once closed");
+    }
+
+    /** DIAG-07, from the viewer: Help › Doctor checks this machine, and Copy puts the report on the clipboard. */
+    @Test
+    void theViewersDoctorChecksThisMachineAndCopiesItsReport() throws Exception {
+        try (WindowFixture fixture = WindowFixture.open(dir.resolve("config"), null)) {
+            fixture.run(Command.DOCTOR);
+            DoctorWindow window = fixture.field("doctorWindow");
+            FxTestSupport.waitUntil(
+                    "the rows", () -> !window.rows().getChildren().isEmpty());
+            assertTrue(call(() -> window.stage().isShowing()));
+            assertTrue(call(() -> window.rows().getChildren().size()) >= 3 * 7, "runtime, four codecs, config, trash");
+            fixture.run(Command.COPY_DOCTOR);
+            fixture.waitToSay("Copied the Doctor");
+            assertTrue(call(() -> Clipboard.getSystemClipboard().getString()).startsWith("Mirada Doctor\n"));
+        }
+    }
+
     /** PWIN-08: with no exceptions, one line says so where the list would be. */
     @Test
     void withNoExceptionsThePautaWindowSaysSoInOneLine() throws Exception {

@@ -67,6 +67,7 @@ import javafx.util.Duration;
 import com.mirada.AppInfo;
 import com.mirada.PautaConformance;
 import com.mirada.diagnostics.DebugLog;
+import com.mirada.diagnostics.Doctor;
 import com.mirada.diagnostics.MessageLog;
 import com.mirada.edit.AspectRatio;
 import com.mirada.edit.Edit;
@@ -163,6 +164,7 @@ public final class ViewerWindow {
     private @Nullable AboutWindow about;
 
     private @Nullable PautaWindow pautaWindow;
+    private @Nullable DoctorWindow doctorWindow;
 
     private @Nullable SettingsWindow settingsWindow;
     /** The settings' own commands and Export and Import (SET-06, SET-12), made when first run. */
@@ -1416,6 +1418,8 @@ public final class ViewerWindow {
                 reportStage.addEventHandler(WindowEvent.WINDOW_HIDDEN, e -> toolWindows.remove(reportStage));
                 report.show(stage);
             }
+            case DOCTOR -> doctorWindow().show(stage);
+            case COPY_DOCTOR -> copyDoctor();
             case CHECK_FOR_UPDATES -> updates.checkNow(true);
             case OPEN_RELEASE -> {
                 String page = updates.releasePage();
@@ -2153,6 +2157,30 @@ public final class ViewerWindow {
             toolWindows.add(made.stage());
         }
         return made;
+    }
+
+    private DoctorWindow doctorWindow() {
+        DoctorWindow made = doctorWindow;
+        if (made == null) {
+            made = new DoctorWindow(this::doctorChecks, this::run, openLink, stylesheet());
+            doctorWindow = made;
+            toolWindows.add(made.stage());
+        }
+        return made;
+    }
+
+    /** The Doctor's checks (DIAG-07), against this window's config folder; blocking, off the FX thread. */
+    private List<Doctor.Check> doctorChecks() {
+        Path folder = settings.file().toAbsolutePath().getParent();
+        return Doctor.run(folder == null ? settings.file().toAbsolutePath() : folder);
+    }
+
+    /** Copy as text: the checks, run again off the FX thread, on the clipboard. */
+    private void copyDoctor() {
+        Thread.ofVirtual().name("doctor-copy").start(() -> {
+            String report = Doctor.report(doctorChecks());
+            Platform.runLater(() -> copyText(report, tr("viewer.copiedDoctor")));
+        });
     }
 
     private PautaWindow pautaWindow() {

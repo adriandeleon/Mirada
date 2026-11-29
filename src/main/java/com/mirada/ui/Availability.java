@@ -123,6 +123,8 @@ final class Availability {
                     COPY_DEBUG_LOG,
                     EXPORT_DEBUG_LOG,
                     CLEAR_DEBUG_LOG,
+                    DOCTOR,
+                    COPY_DOCTOR,
                     REPORT_PROBLEM,
                     CHECK_FOR_UPDATES,
                     OPEN_RELEASE,

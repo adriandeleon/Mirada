@@ -73,14 +73,6 @@
       "link": "https://github.com/adriandeleon/Mirada/blob/main/docs/decisions/0008-start-empty-not-where-you-left-off.md"
     },
     {
-      "rule": "DIAG-07",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/diagnostics/#diag-07",
-      "kind": "pending",
-      "reason": "There is no Doctor page to check the image codecs and other parts Mirada needs.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/36"
-    },
-    {
       "rule": "SYNC-01",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/templates/settings-sync/#sync-01",

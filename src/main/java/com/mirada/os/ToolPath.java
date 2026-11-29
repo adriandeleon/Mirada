@@ -55,6 +55,18 @@ public final class ToolPath {
         return builder;
     }
 
+    /**
+     * Where {@code program} is on this process's own {@code PATH}, or null: the Doctor's quick look
+     * (DIAG-07), which does not wait for the login shell's.
+     */
+    public static @Nullable String onPath(String program) {
+        String path = System.getenv("PATH");
+        if (path == null) return null;
+        String found = resolved(List.of(program), path, File.separator, ToolPath::executable)
+                .getFirst();
+        return found.equals(program) ? null : found;
+    }
+
     /** {@code inherited}'s folders, then {@code login}'s not among them, blanks dropped. */
     static String merged(@Nullable String inherited, @Nullable String login, String separator) {
         LinkedHashSet<String> folders = new LinkedHashSet<>();
