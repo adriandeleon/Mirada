@@ -10,6 +10,7 @@ import javafx.scene.Parent;
 import javafx.stage.Stage;
 
 import com.mirada.settings.Bookmarks;
+import com.mirada.settings.Session;
 import com.mirada.settings.Settings;
 import com.mirada.update.UpdateCoordinator;
 import org.junit.jupiter.api.AfterEach;
@@ -84,7 +85,7 @@ class StartupDeferralTest {
         FxTestSupport.start();
         Settings settings = new Settings(config.resolve("settings.properties"));
         settings.load();
-        settings.setWindow(new Settings.WindowPlace(0, 0, 1000, 760, false));
+        settings.session().setWindow(new Session.WindowPlace(0, 0, 1000, 760, false));
         // A bookmark already on the image: its badge too waits for the marks to be read.
         Bookmarks marks = new Bookmarks(Bookmarks.fileBeside(settings.file()));
         marks.toggle(dir.resolve("photos/a.png").toAbsolutePath(), false);
@@ -111,7 +112,7 @@ class StartupDeferralTest {
                     ((Parent) statusBar.node()).getChildrenUnmodifiable().size(),
                     stage.getIcons().size(),
                     bookmarks.loaded(),
-                    List.copyOf(settings.recent()),
+                    List.copyOf(settings.session().recent()),
                     field(updates, "scheduled"));
         });
 
@@ -130,7 +131,9 @@ class StartupDeferralTest {
                 () -> ((TitleBar) field(window, "titleBar")).menuBar() != null || field(window, "macMenus") != null));
         assertEquals(1, call(() -> stage.getIcons().size()));
         assertTrue(call(() -> ((Bookmarks) field(window, "bookmarks")).loaded()));
-        assertEquals(List.of(dir.resolve("photos").toAbsolutePath()), call(settings::recent));
+        assertEquals(
+                List.of(dir.resolve("photos").toAbsolutePath()),
+                call(() -> settings.session().recent()));
         assertTrue(call(() -> FxTestSupport.<Boolean>field(field(window, "updates"), "scheduled")));
         // The marks, read, are shown: the badge is built now, for the bookmarked image.
         assertNotNull(call(() -> field(window, "marksBadge")));

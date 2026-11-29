@@ -265,7 +265,89 @@ class ViewerWindowTest {
         }
     }
 
+    /** ACC-06: F6 and Shift+F6 move the focus between the image and the panels open beside it. */
+    @Test
+    void nextAndPreviousRegionMoveTheFocusBetweenTheImageAndTheOpenPanels() throws Exception {
+        try (WindowFixture window = open("a.png")) {
+            window.run(Command.THUMBNAILS);
+            window.run(Command.INFO);
+            ImageViewport viewport = window.field("viewport");
+            ThumbnailStrip strip = window.field("strip");
+            InfoPanel info = window.field("info");
+
+            window.press(KeyCode.F6);
+            assertTrue(call(() -> strip.node().isFocused()), "from the image, the thumbnails");
+            assertTrue(call(() -> strip.node().getPseudoClassStates().stream()
+                    .anyMatch(p -> p.getPseudoClassName().equals("region-focus"))));
+            window.run(Command.NEXT_REGION);
+            assertTrue(call(() -> info.node().isFocused()), "then the properties");
+            assertFalse(
+                    call(() -> strip.node().getPseudoClassStates().stream()
+                            .anyMatch(p -> p.getPseudoClassName().equals("region-focus"))),
+                    "the ring follows the focus");
+            window.run(Command.NEXT_REGION);
+            assertTrue(call(viewport::isFocused), "and round to the image");
+            window.run(Command.PREVIOUS_REGION);
+            assertTrue(call(() -> info.node().isFocused()), "and back");
+
+            window.press(KeyCode.RIGHT);
+            window.waitForImage("b.png");
+            assertTrue(call(() -> info.node().isFocused()), "the keys stay the window's wherever the focus is");
+
+            window.run(Command.INFO);
+            window.run(Command.THUMBNAILS);
+            window.run(Command.NEXT_REGION);
+            assertTrue(call(viewport::isFocused), "closed panels are no regions");
+        }
+    }
+
     // ---- Where the window opens, and what is dropped on it ----
+
+    /** TABS-15 and WIN-09: the panels as they were left, and the last image left zoomed in at its zoom. */
+    @Test
+    void thePanelsAndTheLastImageLeftZoomedInComeBackAtTheNextStart() throws Exception {
+        photos = WindowFixture.threeImages(dir.resolve("photos"));
+        Path config = dir.resolve("session");
+        double zoomed;
+        try (WindowFixture window = WindowFixture.open(config, photos.resolve("a.png"), s -> {})) {
+            window.waitForImage("a.png");
+            window.run(Command.THUMBNAILS);
+            window.run(Command.INFO);
+            window.run(Command.ACTUAL_SIZE);
+            window.run(Command.ZOOM_IN);
+            ImageViewport viewport = window.field("viewport");
+            zoomed = call(() -> viewport.scaleProperty().get());
+        }
+
+        try (WindowFixture window = WindowFixture.open(config, photos.resolve("a.png"), s -> {})) {
+            window.waitForImage("a.png");
+            assertTrue(call(() -> window.<javafx.beans.property.BooleanProperty>field("thumbnailsShowing")
+                    .get()));
+            assertTrue(call(() -> window.<javafx.beans.property.BooleanProperty>field("infoShowing")
+                    .get()));
+            ImageViewport viewport = window.field("viewport");
+            assertFalse(call(() -> viewport.fittedProperty().get()), "zoomed in, as it was left");
+            assertEquals(zoomed, call(() -> viewport.scaleProperty().get()), 1e-9);
+
+            window.run(Command.NEXT);
+            window.waitForImage("b.png");
+            assertTrue(call(() -> viewport.fittedProperty().get()), "another image fits, as always");
+            window.run(Command.THUMBNAILS);
+            window.run(Command.INFO);
+        }
+
+        try (WindowFixture window = WindowFixture.open(config, photos.resolve("a.png"), s -> {})) {
+            window.waitForImage("a.png");
+            assertFalse(
+                    call(() -> window.<javafx.beans.property.BooleanProperty>field("thumbnailsShowing")
+                            .get()),
+                    "closed, as they were left");
+            assertFalse(call(() -> window.<javafx.beans.property.BooleanProperty>field("infoShowing")
+                    .get()));
+            ImageViewport viewport = window.field("viewport");
+            assertFalse(call(() -> viewport.fittedProperty().get()), "a.png is still the last left zoomed in");
+        }
+    }
 
     @Test
     void theWindowOpensWhereItClosedMaximisedIfItWasAndOnScreenIfThatPlaceIsGone() throws Exception {
@@ -279,19 +361,19 @@ class ViewerWindowTest {
         }
         com.mirada.settings.Settings saved = new com.mirada.settings.Settings(dir.resolve("moved/settings.properties"));
         saved.load();
-        assertEquals(20, saved.window().x(), "its place is saved as it closes");
-        assertEquals(700, saved.window().width());
+        assertEquals(20, saved.session().window().x(), "its place is saved as it closes");
+        assertEquals(700, saved.session().window().width());
 
         try (WindowFixture window = WindowFixture.open(
                 dir.resolve("maximised"),
                 photos,
-                s -> s.setWindow(new com.mirada.settings.Settings.WindowPlace(0, 0, 800, 600, true)))) {
+                s -> s.session().setWindow(new com.mirada.settings.Session.WindowPlace(0, 0, 800, 600, true)))) {
             assertTrue(call(window.stage::isMaximized), "maximised, as it closed");
         }
         try (WindowFixture window = WindowFixture.open(
                 dir.resolve("gone"),
                 photos,
-                s -> s.setWindow(new com.mirada.settings.Settings.WindowPlace(5000, 5000, 800, 600, false)))) {
+                s -> s.session().setWindow(new com.mirada.settings.Session.WindowPlace(5000, 5000, 800, 600, false)))) {
             // Left where the system puts a new window (the headless glass: nowhere in particular).
             assertFalse(call(window.stage::getX) == 5000, "a place no longer on a screen is not used");
         }

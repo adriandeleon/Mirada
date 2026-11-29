@@ -7,9 +7,9 @@
 # JVM; CI's native job opens all of them in the native image. Re-run this to add a variant; the
 # files are committed, so the tests do not need ImageMagick.
 #
-# Needs: ImageMagick 7 with HEIC/AVIF (libheif), Python with libheif 1.19 or later and its x265
-# plugin, Python with libjxl for the JPEG XL ones, and
-# ffmpeg with libaom for the AVIF sequence.
+# Needs: ImageMagick 7 with HEIC/AVIF (libheif), libheif 1.19 or later and its x265 plugin, libjxl
+# for the JPEG XL ones (both reached from Java through FFM), ffmpeg with libaom for the AVIF
+# sequence, and Python with Pillow for the EXIF orientation.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$root/src/test/resources/com/mirada/matrix"
@@ -71,14 +71,15 @@ ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=red:s=48x32:r=4" -f 
     -c:v libaom-av1 -still-picture 0 -f avif "$out/avif-animated.avif"
 # An iPhone-style grid (cropped tiles, irot and EXIF orientation 6, the profile on the tiles), which
 # ImageMagick cannot write either
-python3 -I "$root/scripts/write-heic-grid.py" "$root/src/test/resources/com/mirada/edit/display-p3.icc" heic-grid.heic
+java --enable-native-access=ALL-UNNAMED "$root/scripts/WriteHeicGrid.java" "$root/src/test/resources/com/mirada/edit/display-p3.icc" heic-grid.heic
 # JPEG XL, through libjxl's encoder (ImageMagick here cannot write it)
+jxl=(java --enable-native-access=ALL-UNNAMED "$root/scripts/WriteJxl.java")
 base -depth 8 rgb:"$out/.jxl-rgb.raw"
-python3 -I "$root/scripts/write-jxl.py" "$out/.jxl-rgb.raw" 48 32 3 jxl-rgb.jxl
+"${jxl[@]}" "$out/.jxl-rgb.raw" 48 32 3 jxl-rgb.jxl
 alpha -depth 8 rgba:"$out/.jxl-rgba.raw"
-python3 -I "$root/scripts/write-jxl.py" "$out/.jxl-rgba.raw" 48 32 4 jxl-rgba.jxl
+"${jxl[@]}" "$out/.jxl-rgba.raw" 48 32 4 jxl-rgba.jxl
 for colour in red blue lime; do magick -size 48x32 "xc:$colour" -depth 8 rgb:"$out/.jxl-$colour.raw"; done
-python3 -I "$root/scripts/write-jxl.py" "$out/.jxl-red.raw,$out/.jxl-blue.raw,$out/.jxl-lime.raw" 48 32 3 jxl-animated.jxl
+"${jxl[@]}" "$out/.jxl-red.raw,$out/.jxl-blue.raw,$out/.jxl-lime.raw" 48 32 3 jxl-animated.jxl
 rm -f .jxl-*.raw
 # Orientation and metadata
 base -quality 85 -rotate 90 orient-6.jpg

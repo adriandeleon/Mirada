@@ -109,6 +109,7 @@ public final class ImageViewport extends Region {
         setOnSwipeRight(e -> swipe(-1));
         // The picture, to a screen reader; what a press or a drag does, the keyboard's commands do (ACC-02).
         setAccessibleRole(javafx.scene.AccessibleRole.IMAGE_VIEW);
+        getStyleClass().add("image-viewport");
         setOnMousePressed(this::onPressed);
         setOnMouseDragged(this::onDragged);
         // Back to none of its own, so the window's (hidden in full screen) shows through.
@@ -159,6 +160,9 @@ public final class ImageViewport extends Region {
     /** Whether a newly shown image keeps the zoom and position, rather than being fitted. */
     private boolean keepZoom;
 
+    /** A focus to put at the centre once the view has a size ({@link #zoomToFocus}), or null. */
+    private double @Nullable [] pendingFocus;
+
     /** Shows {@code image} upright by {@code orientation}, with the user's turns reset. */
     public void show(Image image, Orientation orientation) {
         show(image, orientation, image.getWidth(), image.getHeight());
@@ -177,6 +181,7 @@ public final class ImageViewport extends Region {
         this.imageHeight = height;
         this.orientation = orientation;
         this.turns = 0;
+        this.pendingFocus = null;
         view.setImage(preview);
         if (!keepZoom) fitted.set(true);
         requestLayout();
@@ -264,6 +269,32 @@ public final class ImageViewport extends Region {
         requestLayout();
     }
 
+    /**
+     * The point of the image at the centre of the view, as fractions of its width and height on
+     * screen ({@link Zoom#focusOf}), or null while it fits or nothing is shown: what WIN-09 keeps.
+     */
+    double @Nullable [] focus() {
+        if (image == null || fitted.get()) return null;
+        double s = scale.get();
+        return new double[] {
+            Zoom.focusOf(offsetX, contentWidth() * s, getWidth()),
+            Zoom.focusOf(offsetY, contentHeight() * s, getHeight())
+        };
+    }
+
+    /**
+     * Zooms to {@code newScale} with the image's point at ({@code focusX}, {@code focusY}), fractions
+     * of it, at the centre: a remembered zoom put back ({@link #focus}). Placed at the next layout, so
+     * it holds for a view not yet sized.
+     */
+    void zoomToFocus(double newScale, double focusX, double focusY) {
+        if (image == null) return;
+        scale.set(Zoom.clamp(newScale));
+        fitted.set(false);
+        pendingFocus = new double[] {focusX, focusY};
+        requestLayout();
+    }
+
     /** Zooms to {@code newScale}, keeping the image point under ({@code pivotX}, {@code pivotY}) still. */
     void zoomTo(double newScale, double pivotX, double pivotY) {
         if (image == null) return;
@@ -287,6 +318,12 @@ public final class ImageViewport extends Region {
         double height = contentHeight();
         if (fitted.get()) scale.set(Zoom.fitScale(width, height, getWidth(), getHeight()));
         double s = scale.get();
+        double[] focus = pendingFocus;
+        if (focus != null && getWidth() > 0 && getHeight() > 0) {
+            offsetX = Zoom.offsetFor(focus[0], width * s, getWidth());
+            offsetY = Zoom.offsetFor(focus[1], height * s, getHeight());
+            pendingFocus = null;
+        }
         offsetX = Zoom.clampOffset(offsetX, width * s, getWidth());
         offsetY = Zoom.clampOffset(offsetY, height * s, getHeight());
 
