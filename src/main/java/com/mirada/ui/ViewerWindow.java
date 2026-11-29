@@ -796,6 +796,34 @@ public final class ViewerWindow {
     /** Closed: a result that comes after is dropped, as the decoders it would start have stopped. */
     private boolean released;
 
+    /** Marks the region the focus was moved to, for its ring; a click that focuses it draws none. */
+    private static final PseudoClass REGION_FOCUS = PseudoClass.getPseudoClass("region-focus");
+
+    /**
+     * Moves the focus to the next ({@code step} 1) or previous (-1) region of the window (ACC-06):
+     * the image, then the thumbnails and the properties while they are open. The keys stay the
+     * window's wherever it is, so what changes is what a screen reader reads and the ring that shows
+     * it.
+     */
+    private void moveFocus(int step) {
+        List<Node> regions = new ArrayList<>();
+        regions.add(viewport);
+        ThumbnailStrip shownStrip = strip;
+        if (thumbnailsShowing.get() && shownStrip != null) regions.add(shownStrip.node());
+        InfoPanel panel = info;
+        if (infoShowing.get() && panel != null) regions.add(panel.node());
+        Scene scene = stage.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        Node target = regions.get(Regions.next(Regions.indexOfContaining(regions, owner), step, regions.size()));
+        if (target.getProperties().putIfAbsent(REGION_FOCUS, Boolean.TRUE) == null) {
+            target.focusedProperty().addListener((o, was, now) -> {
+                if (!now) target.pseudoClassStateChanged(REGION_FOCUS, false);
+            });
+        }
+        target.requestFocus();
+        target.pseudoClassStateChanged(REGION_FOCUS, target.isFocused());
+    }
+
     /**
      * Saves where the window is, which panels are open and how the image on screen is zoomed, for the
      * next start (WIN-08, TABS-15, WIN-09): once, as it closes or the app quits.
@@ -1280,6 +1308,8 @@ public final class ViewerWindow {
             case GO_TO_BOOKMARK -> goToBookmark();
             case BOOKMARKS -> bookmarksWindow().show(stage);
             case STATUS_BAR -> settings.setStatusBar(!settings.statusBar());
+            case NEXT_REGION -> moveFocus(1);
+            case PREVIOUS_REGION -> moveFocus(-1);
             case MESSAGE_LOG -> messageLog().show(statusBar.isShowing() ? StatusBar.HEIGHT : 0);
             case COPY_MESSAGES -> copyText(MessageLogView.asText(messageLog().listed()), tr("viewer.copiedMessages"));
             case CLEAR_MESSAGES -> messages.clear();

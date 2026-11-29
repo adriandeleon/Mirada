@@ -42,6 +42,12 @@ final class Icons {
 
     static final String PREVIOUS = "M15 18 L9 12 L15 6";
     static final String NEXT = "M9 18 L15 12 L9 6";
+    /** A window with a panel beside it, and an arrow to the next region (ACC-06). */
+    static final String NEXT_REGION =
+            "M3.5 4.5 H20.5 V19.5 H3.5 Z M15 4.5 V19.5 M6.5 12 H11.5 M9.5 9.5 L12 12 L9.5 14.5";
+
+    static final String PREVIOUS_REGION =
+            "M3.5 4.5 H20.5 V19.5 H3.5 Z M15 4.5 V19.5 M12 12 H7 M9.5 9.5 L7 12 L9.5 14.5";
     /** Previous and next with the thumbnails down the side, where the folder runs top to bottom. */
     static final String UP = "M18 15 L12 9 L6 15";
 
@@ -190,6 +196,8 @@ final class Icons {
             case PALETTE -> PROMPT;
             case DOCUMENTATION -> BOOK;
             case STATUS_BAR -> STATUS_BAR;
+            case NEXT_REGION -> NEXT_REGION;
+            case PREVIOUS_REGION -> PREVIOUS_REGION;
             case MESSAGE_LOG -> MESSAGES;
             case DEBUG_LOG -> LOG;
             case COPY_MESSAGES, COPY_DEBUG_LOG, COPY_DETAILS, COPY_PAUTA -> COPY;
