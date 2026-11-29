@@ -189,7 +189,13 @@ final class WindowFixture implements AutoCloseable {
                     for (Window window : change.getAddedSubList()) {
                         if (dialogOf(window) != null) {
                             Window.getWindows().removeListener(this);
-                            Platform.runLater(answer[0]);
+                            // A window joins the list before it is shown, and its field takes the
+                            // focus only as it shows (on macOS, measurably later): answer then, so
+                            // what is typed reaches the field.
+                            if (window.isShowing()) Platform.runLater(answer[0]);
+                            else
+                                window.addEventHandler(
+                                        javafx.stage.WindowEvent.WINDOW_SHOWN, e -> Platform.runLater(answer[0]));
                             return;
                         }
                     }
