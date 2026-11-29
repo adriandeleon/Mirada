@@ -89,14 +89,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/30"
     },
     {
-      "rule": "ACC-06",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/accessibility/#acc-06",
-      "kind": "pending",
-      "reason": "There is no command to move the focus between the image, the thumbnails and the sidebar.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/31"
-    },
-    {
       "rule": "ACC-07",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/accessibility/#acc-07",

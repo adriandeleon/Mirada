@@ -265,6 +265,42 @@ class ViewerWindowTest {
         }
     }
 
+    /** ACC-06: F6 and Shift+F6 move the focus between the image and the panels open beside it. */
+    @Test
+    void nextAndPreviousRegionMoveTheFocusBetweenTheImageAndTheOpenPanels() throws Exception {
+        try (WindowFixture window = open("a.png")) {
+            window.run(Command.THUMBNAILS);
+            window.run(Command.INFO);
+            ImageViewport viewport = window.field("viewport");
+            ThumbnailStrip strip = window.field("strip");
+            InfoPanel info = window.field("info");
+
+            window.press(KeyCode.F6);
+            assertTrue(call(() -> strip.node().isFocused()), "from the image, the thumbnails");
+            assertTrue(call(() -> strip.node().getPseudoClassStates().stream()
+                    .anyMatch(p -> p.getPseudoClassName().equals("region-focus"))));
+            window.run(Command.NEXT_REGION);
+            assertTrue(call(() -> info.node().isFocused()), "then the properties");
+            assertFalse(
+                    call(() -> strip.node().getPseudoClassStates().stream()
+                            .anyMatch(p -> p.getPseudoClassName().equals("region-focus"))),
+                    "the ring follows the focus");
+            window.run(Command.NEXT_REGION);
+            assertTrue(call(viewport::isFocused), "and round to the image");
+            window.run(Command.PREVIOUS_REGION);
+            assertTrue(call(() -> info.node().isFocused()), "and back");
+
+            window.press(KeyCode.RIGHT);
+            window.waitForImage("b.png");
+            assertTrue(call(() -> info.node().isFocused()), "the keys stay the window's wherever the focus is");
+
+            window.run(Command.INFO);
+            window.run(Command.THUMBNAILS);
+            window.run(Command.NEXT_REGION);
+            assertTrue(call(viewport::isFocused), "closed panels are no regions");
+        }
+    }
+
     // ---- Where the window opens, and what is dropped on it ----
 
     @Test

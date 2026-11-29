@@ -14,6 +14,11 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
   key or Shift+F10 opens the editor's tools (turn, flip, the next shape, Undo, Redo, Reset), then
   Save and Cancel. A right-click no longer drags the crop box.
 
+- **F6 moves between the image and the panels.** Next Region and Previous Region (F6 and
+  Shift+F6, or Alt+Page Down and Alt+Page Up) take the focus to the thumbnail strip and the
+  properties sidebar while they are open, and ring the one it is in, so a screen reader can say
+  where you are. The keys still act on the image wherever the focus is.
+
 ### Changed
 
 - **Mirada is built to Pauta 6.2.0.** About, the Pauta window and the version text name
