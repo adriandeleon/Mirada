@@ -25,7 +25,7 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
   skipped.** HEIF readers are required to apply the container's `irot`/`imir`, and iPhones write an
   EXIF orientation too; applying both turns the photo twice. `Decoder.turnsUpright` says which
   decoders do it, and `ImageCache` hands those an `Exif.upright()`. The matrix's `heic-grid.heic`
-  is laid out as an iPhone's (`scripts/write-heic-grid.py`: cropped tiles, irot and EXIF 6, the
+  is laid out as an iPhone's (`scripts/WriteHeicGrid.java`: cropped tiles, irot and EXIF 6, the
   profile on the tiles), and `NativeDecodersTest` checks it is turned once; no real iPhone photo yet.
 - **The FFM bindings are hand-written against the C headers.** `heif_error` is returned by value (a
   struct; the handle takes a `SegmentAllocator` first), `JxlPixelFormat` has 4 bytes of padding
