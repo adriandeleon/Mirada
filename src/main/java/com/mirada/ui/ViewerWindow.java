@@ -2184,7 +2184,8 @@ public final class ViewerWindow {
     /**
      * The image's right-click menu: what acts on the image at the top, its families (bookmarks, the
      * order, the thumbnails) one submenu each. Open and Open Folder only in an empty window, where
-     * there is no image to act on; the header's menu and their keys reach them always.
+     * there is no image to act on; the header's menu and their keys reach them always. The window's
+     * modes, Full Screen and Slideshow, are the View and Go menus' and the palette's (MENU-05).
      */
     private ContextMenu contextMenu() {
         ContextMenu menu = AppMenus.aligned(new ContextMenu(item(Command.PALETTE), new SeparatorMenuItem()));
@@ -2219,9 +2220,7 @@ public final class ViewerWindow {
                                         item(Command.THUMBNAILS_AT_SIDE),
                                         item(Command.THUMBNAIL_CAPTIONS),
                                         item(Command.THUMBNAIL_NAMES))),
-                        item(Command.INFO),
-                        item(Command.FULL_SCREEN),
-                        item(Command.SLIDESHOW));
+                        item(Command.INFO));
         Popups.closedByWindow(menu);
         return menu;
     }

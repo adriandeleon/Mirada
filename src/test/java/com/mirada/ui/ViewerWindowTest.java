@@ -913,6 +913,11 @@ class ViewerWindowTest {
             assertTrue(
                     items.stream().noneMatch(i -> i.getUserData() == Command.OPEN),
                     "Open is in an empty window's menu, not an image's");
+            assertTrue(
+                    items.stream()
+                            .noneMatch(i ->
+                                    i.getUserData() == Command.FULL_SCREEN || i.getUserData() == Command.SLIDESHOW),
+                    "the window's modes are the menu bar's, not the image's");
             Menu thumbnails = (Menu) items.stream()
                     .filter(i -> i instanceof Menu
                             && "Thumbnails".equals(i.getGraphic().getAccessibleText()))
