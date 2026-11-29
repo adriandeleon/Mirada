@@ -108,17 +108,9 @@
       "rule": "WIN-08",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/window-shell/#win-08",
-      "kind": "pending",
-      "reason": "The image and folder you had open are not reopened at the next start.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/32"
-    },
-    {
-      "rule": "WIN-09",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/window-shell/#win-09",
-      "kind": "pending",
-      "reason": "The image's zoom level is not remembered from one start to the next.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/32"
+      "kind": "deviation",
+      "reason": "A launch that names no image opens the empty window rather than the image you last had open; the window, its panels and Open Recent come back.",
+      "link": "https://github.com/adriandeleon/Mirada/blob/main/docs/decisions/0008-start-empty-not-where-you-left-off.md"
     },
     {
       "rule": "ICON-05",
@@ -127,22 +119,6 @@
       "kind": "pending",
       "reason": "Mirada's default theme is not yet the Caret and Ink pair the other apps share.",
       "link": "https://github.com/adriandeleon/Mirada/issues/33"
-    },
-    {
-      "rule": "TABS-15",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/tabs-and-panels/#tabs-15",
-      "kind": "pending",
-      "reason": "Which panels are open is not remembered from one start to the next.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/34"
-    },
-    {
-      "rule": "SET-08",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/settings/#set-08",
-      "kind": "pending",
-      "reason": "Where the window was and the recent folders are kept in the settings file, not a file of their own.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/35"
     },
     {
       "rule": "DIAG-08",

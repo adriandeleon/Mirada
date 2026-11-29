@@ -66,4 +66,17 @@ class ZoomTest {
         assertEquals("150%", Zoom.label(1.5, false));
         assertEquals("1%", Zoom.label(0.001, false));
     }
+
+    /** WIN-09: a zoom is kept as the point of the image at the centre, which a view of any size puts back. */
+    @Test
+    void aFocusIsTheContentsPointAtTheCentreAndPutsItBack() {
+        // 4000 px of image on screen in an 800 px view, its left edge 1000 px off to the left: the
+        // centre (400) is 1400 px into the image, 35% of it.
+        assertEquals(0.35, Zoom.focusOf(-1000, 4000, 800), 1e-9);
+        assertEquals(-1000, Zoom.offsetFor(0.35, 4000, 800), 1e-9);
+        // In a wider view the same point stays at the centre.
+        assertEquals(0.35, Zoom.focusOf(Zoom.offsetFor(0.35, 4000, 1600), 4000, 1600), 1e-9);
+        assertEquals(0, Zoom.focusOf(500, 4000, 800), "clamped to the image");
+        assertEquals(0.5, Zoom.focusOf(0, 0, 800), "no image: its middle");
+    }
 }

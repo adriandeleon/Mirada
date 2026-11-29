@@ -122,7 +122,7 @@ public final class UpdateCoordinator {
      */
     public boolean scheduleStartupCheck() {
         if (scheduled || !automaticAllowed()) return false;
-        if (!UpdateCheck.isDue(settings.lastUpdateCheck(), clock.getAsLong())) return false;
+        if (!UpdateCheck.isDue(settings.session().lastUpdateCheck(), clock.getAsLong())) return false;
         scheduled = true;
         later.accept(STARTUP_DELAY, () -> {
             // Switched off in the seconds since: nothing is asked.
@@ -165,7 +165,7 @@ public final class UpdateCoordinator {
             if (manual) say.accept(tr("update.latest", AppInfo.VERSION), MessageLog.Severity.INFO);
         }
         // A failure counts too: GitHub is asked at most once a day, answer or not.
-        settings.setLastUpdateCheck(clock.getAsLong());
+        settings.session().setLastUpdateCheck(clock.getAsLong());
         fire();
     }
 
