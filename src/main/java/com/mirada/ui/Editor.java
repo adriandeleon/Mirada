@@ -195,6 +195,11 @@ final class Editor {
         return window.getCenter() == node;
     }
 
+    /** The picture and its crop box: what the editor's right-click menu opens over. */
+    Node view() {
+        return crop;
+    }
+
     /**
      * Opens on {@code image} (full resolution), shown upright by {@code imageOrientation}; {@code
      * whenSaved} receives the file written.

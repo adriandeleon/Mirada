@@ -1013,9 +1013,11 @@ public final class ViewerWindow {
         // The editor's keys are its own while it is open; the viewer's wait.
         Editor open = editor;
         boolean editing = open != null && open.isShowing();
-        // The keyboard's right-click: the image's menu, as a right-click on it opens (MENU-09).
-        if (!editing && Popups.isMenuKey(e)) {
-            showMenuFromKeyboard();
+        // The keyboard's right-click: the image's menu, or the editor's while it is open, as a
+        // right-click on either opens (MENU-09).
+        if (Popups.isMenuKey(e)) {
+            if (open != null && editing) showEditorMenuFromKeyboard(open);
+            else showMenuFromKeyboard();
             e.consume();
             return;
         }
@@ -1087,6 +1089,33 @@ public final class ViewerWindow {
         Bounds image = viewport.localToScreen(viewport.getBoundsInLocal());
         if (image == null) return;
         Popups.show(contextMenu(), viewport, image.getCenterX(), image.getCenterY());
+    }
+
+    /** The editor's menu, opened by the Menu key or Shift+F10: in the middle of the picture. */
+    private void showEditorMenuFromKeyboard(Editor open) {
+        Node view = open.view();
+        Bounds picture = view.localToScreen(view.getBoundsInLocal());
+        if (picture == null) return;
+        Popups.show(editorMenu(), view, picture.getCenterX(), picture.getCenterY());
+    }
+
+    /**
+     * The editor's right-click menu (MENU-05): its tools, as its toolbar has them, then Save and
+     * Cancel; every row is one of the editor's commands.
+     */
+    private ContextMenu editorMenu() {
+        ContextMenu menu = commandMenu(List.of(
+                List.of(Command.PALETTE),
+                List.of(
+                        Command.EDITOR_ROTATE_LEFT,
+                        Command.EDITOR_ROTATE_RIGHT,
+                        Command.EDITOR_FLIP_HORIZONTALLY,
+                        Command.EDITOR_FLIP_VERTICALLY,
+                        Command.EDITOR_NEXT_SHAPE),
+                List.of(Command.EDITOR_UNDO, Command.EDITOR_REDO, Command.EDITOR_RESET),
+                List.of(Command.EDITOR_SAVE, Command.EDITOR_CANCEL)));
+        Popups.closedByWindow(menu);
+        return menu;
     }
 
     private void run(Command command) {
@@ -1724,6 +1753,11 @@ public final class ViewerWindow {
             made = new Editor(root, canvas, this::say);
             editor = made;
             made.unsavedProperty().addListener((o, was, now) -> showTitle());
+            Node view = made.view();
+            view.setOnContextMenuRequested(e -> {
+                Popups.show(editorMenu(), view, e.getScreenX(), e.getScreenY());
+                e.consume();
+            });
         }
         made.open(image, shownOrientation, file, saved -> {
             open(saved);
