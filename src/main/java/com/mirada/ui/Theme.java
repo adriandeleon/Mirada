@@ -58,6 +58,9 @@ public final class Theme {
     private static @Nullable String overlay;
 
     /** Editora's control themes, Mirada's copies, as {@link UiZoom#userAgent} takes them. */
+    // editora-light.css and editora-dark.css are Editora's styles/atlantafx-themes/ sheets copied
+    // unchanged (ICON-05; MIT, the same author): replace them whole when Editora's change, and keep
+    // Mirada's own tokens over them in editora-roles.css.
     static final String EDITORA_LIGHT_SHEET = "/com/mirada/styles/editora-light.css";
 
     static final String EDITORA_DARK_SHEET = "/com/mirada/styles/editora-dark.css";
@@ -100,6 +103,16 @@ public final class Theme {
         refresh();
     }
 
+    /**
+     * The theme a choice stands for under the system's {@code scheme}: Follow the System is the Caret
+     * &amp; Ink pair, Editora Light or Editora Dark as the system is (ICON-05, Pauta 6.2.0); every
+     * other choice is itself. Pure.
+     */
+    static Settings.ThemeChoice followed(Settings.ThemeChoice choice, ColorScheme scheme) {
+        if (choice != Settings.ThemeChoice.SYSTEM) return choice;
+        return scheme == ColorScheme.DARK ? Settings.ThemeChoice.EDITORA_DARK : Settings.ThemeChoice.EDITORA_LIGHT;
+    }
+
     /** The theme in effect: the high-contrast one while the OS asks for it, else the one chosen. Pure. */
     static Settings.ThemeChoice effective(Settings.ThemeChoice choice, boolean systemHighContrast) {
         return systemHighContrast ? Settings.ThemeChoice.HIGH_CONTRAST : choice;
@@ -136,8 +149,9 @@ public final class Theme {
     }
 
     private static void refresh() {
-        Settings.ThemeChoice shown = effective(choice, systemHighContrast);
-        boolean dark = dark(shown, Platform.getPreferences().getColorScheme());
+        ColorScheme system = Platform.getPreferences().getColorScheme();
+        Settings.ThemeChoice shown = effective(followed(choice, system), systemHighContrast);
+        boolean dark = dark(shown, system);
         overlay = overlay(shown);
         userAgent = controlSheet(shown, dark);
         Application.setUserAgentStylesheet(UiZoom.userAgent(userAgent));
