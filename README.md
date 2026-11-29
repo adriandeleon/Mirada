@@ -25,9 +25,13 @@ started from its design.
 
 <br clear="left">
 
-![Mirada showing a landscape photo, with the properties sidebar open on the right and the thumbnail strip along the bottom](docs/screenshot.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img alt="Mirada showing a bay at dusk, with the properties sidebar open on the right and the thumbnail strip along the bottom" src="docs/screenshot-light.png">
+</picture>
 
-<sub>Photos: [Jebulon](https://commons.wikimedia.org/wiki/User:Jebulon), CC0, on Wikimedia Commons.</sub>
+<sub>The real window, drawn at 2× by `scripts/readme-shots.sh`; the pictures in it are drawn by the
+website's `gen-sample-photos.py`.</sub>
 
 **The user guide is at [mirada-project.dev/docs](https://mirada-project.dev/docs/)**:
 [getting started](https://mirada-project.dev/docs/getting-started),
