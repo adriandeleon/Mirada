@@ -43,7 +43,7 @@ public record Launch(
               --config-dir <dir>  keep settings and bookmarks in <dir> (default ~/.mirada)
               --dev               keep them in ~/.mirada-dev, apart from your own
               --new-instance      start a window of its own, even when Mirada is running
-              --no-session        open only what is named; Mirada restores no session, so
+              --no-session        open only what is named; Mirada reopens no images, so
                                   this changes nothing, and is taken for scripts that pass it
               --report            write a redacted problem report in the current folder,
                                   open a prefilled GitHub issue with it, and exit; for

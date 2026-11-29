@@ -154,4 +154,31 @@ final class ConfigFile {
             return false;
         }
     }
+
+    /**
+     * Writes {@code properties} to {@code file} under {@code comment}, through a temporary file moved
+     * into place, so a crash never leaves half a file. An unwritable home is left alone: the change
+     * still applies until Mirada closes.
+     */
+    static void write(Path file, Properties properties, String comment) {
+        try {
+            Path folder = file.toAbsolutePath().getParent();
+            if (folder != null) Files.createDirectories(folder);
+            Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
+            try (java.io.Writer out = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
+                properties.store(out, comment);
+            }
+            try {
+                Files.move(
+                        temporary,
+                        file,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                Files.move(temporary, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            // Unwritable home: the change still applies until Mirada closes.
+        }
+    }
 }
