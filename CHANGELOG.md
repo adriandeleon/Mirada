@@ -20,6 +20,12 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
   [Pauta 6.2.0](https://pauta-project.dev/6.2.0/), and their links open its pages. Nothing else
   moves: the status bar's left side was already the echo area the new edition asks of every app.
 
+### Fixed
+
+- **On macOS, Settings and About are in the Mirada menu**, the one named after the app, where
+  every Mac app keeps them. They were meant to be there since 0.2.0, but macOS's JavaFX refused
+  Mirada's way in.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added

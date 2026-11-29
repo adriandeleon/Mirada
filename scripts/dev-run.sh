@@ -75,7 +75,7 @@ if [ -n "${MIRADA_PATCH:-}" ]; then patch=(--patch-module "com.mirada=$MIRADA_PA
 
 # Glass's Mac package exists only on macOS (os.MacAppMenu); elsewhere exporting it would warn.
 mac_exports=()
-if [ "$(uname -s)" = "Darwin" ]; then mac_exports=(--add-exports=javafx.graphics/com.sun.glass.ui.mac=com.mirada); fi
+if [ "$(uname -s)" = "Darwin" ]; then mac_exports=(--add-opens=javafx.graphics/com.sun.glass.ui.mac=com.mirada); fi
 
 exec java \
     --module-path "$MODULE_PATH:target/classes" \

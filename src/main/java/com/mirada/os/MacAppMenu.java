@@ -18,11 +18,12 @@ import org.jspecify.annotations.Nullable;
  * {@code MacApplication.getAppleMenu} hands out the menu, and glass's own menu items go into it.
  *
  * <p>{@code MacApplication} is in {@code com.sun.glass.ui.mac}, which exists only in macOS's
- * JavaFX, so it is reached by reflection, and only where that package is exported to Mirada: the
- * macOS launchers pass {@code --add-exports javafx.graphics/com.sun.glass.ui.mac=com.mirada} (the
+ * JavaFX, so it is reached by reflection. The class is not public, so its public method is invoked
+ * only once made accessible, which takes the package opened to Mirada, not just exported: the
+ * macOS launchers pass {@code --add-opens javafx.graphics/com.sun.glass.ui.mac=com.mirada} (the
  * pom's {@code glass.mac.option}), and the native image, built from the class path, needs nothing
  * but the method in its reflection metadata. Without it the menu stays JavaFX's and the commands
- * are still in the palette and the Help menu's search.
+ * are still in the File menu, the palette and the Help menu's search.
  *
  * <p>The Settings item has no key equivalent of its own (WIN-15): macOS would run it before the
  * window's key filter and go on showing {@code ⌘,} under a keymap that binds another chord. Its title
@@ -52,9 +53,9 @@ public final class MacAppMenu {
         if (Os.host() != Os.Kind.MAC) return "none (not macOS)";
         Module ours = MacAppMenu.class.getModule();
         Module javafx = Platform.class.getModule();
-        if (!javafx.isExported("com.sun.glass.ui", ours) || !javafx.isExported("com.sun.glass.ui.mac", ours)) {
-            log().warning("No application menu items: com.sun.glass.ui.mac is not exported to Mirada");
-            return "none (com.sun.glass.ui.mac not exported)";
+        if (!javafx.isExported("com.sun.glass.ui", ours) || !javafx.isOpen("com.sun.glass.ui.mac", ours)) {
+            log().warning("No application menu items: com.sun.glass.ui.mac is not open to Mirada");
+            return "none (com.sun.glass.ui.mac not open)";
         }
         MacAppMenu.settingsTitle = settingsTitle;
         return Glass.install(aboutTitle, about, settingsTitle.get(), settings);
@@ -77,7 +78,11 @@ public final class MacAppMenu {
             if (glass == null) return "none (no glass application)";
             Object found;
             try {
-                found = glass.getClass().getMethod("getAppleMenu").invoke(glass);
+                // MacApplication is package-private: a public method of it is refused unless
+                // made accessible first (an IllegalAccessException, on the JVM and native image).
+                java.lang.reflect.Method getAppleMenu = glass.getClass().getMethod("getAppleMenu");
+                getAppleMenu.setAccessible(true);
+                found = getAppleMenu.invoke(glass);
             } catch (ReflectiveOperationException | RuntimeException e) {
                 log().log(Level.WARNING, "No application menu items", e);
                 return "none (" + e + ")";
