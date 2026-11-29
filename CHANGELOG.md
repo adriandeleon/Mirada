@@ -16,6 +16,8 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Changed
 
+- **Settings' on/off rows are switches.** Each takes the focus with Tab and flips with Space or
+  Enter, and a screen reader calls it a toggle and says whether it is on.
 - **Mirada is built to Pauta 6.2.0.** About, the Pauta window and the version text name
   [Pauta 6.2.0](https://pauta-project.dev/6.2.0/), and their links open its pages. Nothing else
   moves: the status bar's left side was already the echo area the new edition asks of every app.

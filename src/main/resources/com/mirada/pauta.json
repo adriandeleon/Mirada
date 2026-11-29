@@ -81,14 +81,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/30"
     },
     {
-      "rule": "KBD-18",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/keyboard/#kbd-18",
-      "kind": "pending",
-      "reason": "On and off settings are check boxes rather than switches.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/30"
-    },
-    {
       "rule": "ACC-06",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/accessibility/#acc-06",
