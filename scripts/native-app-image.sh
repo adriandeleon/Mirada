@@ -86,8 +86,10 @@ case "$(uname -s)" in
             cp "$crt/$dll" "$bin/"
         done
         echo "[native] the Visual C++ runtime from $crt"
-        python="$(command -v python3 || command -v python)"
-        "$python" "$(dirname "$0")/check-windows-dlls.py" "$image"
+        # The JDK that built the image runs the check (JAVA_HOME, as setup-graalvm sets it), else PATH's.
+        java="$(command -v java || true)"
+        [ -n "${JAVA_HOME:-}" ] && java="$(cygpath -u "$JAVA_HOME")/bin/java"
+        "$java" "$(dirname "$0")/CheckWindowsDlls.java" "$image"
         ;;
 esac
 

@@ -17,14 +17,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/26"
     },
     {
-      "rule": "REPO-11",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/repository/#repo-11",
-      "kind": "pending",
-      "reason": "A few of the developers' helper scripts are written in Python rather than Java or shell.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/27"
-    },
-    {
       "rule": "DOCS-03",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/documentation/#docs-03",
