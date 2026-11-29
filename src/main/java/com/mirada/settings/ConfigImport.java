@@ -130,11 +130,7 @@ public final class ConfigImport {
      * window's place, the recent folders, the last update check, the file's version.
      */
     static @Nullable Part partOf(String key) {
-        if (key.equals(Migrations.VERSION_KEY)
-                || key.equals(Settings.WINDOW_BOUNDS)
-                || key.equals(Settings.WINDOW_MAXIMIZED)
-                || key.equals(Settings.LAST_UPDATE_CHECK)
-                || key.startsWith(Settings.RECENT)) return null;
+        if (key.equals(Migrations.VERSION_KEY) || Session.isSessionKey(key)) return null;
         if (key.equals(Settings.KEYMAP) || key.equals(Settings.PALETTE_KEYS) || key.startsWith(Settings.KEYS))
             return Part.KEYS;
         return Part.PREFERENCES;

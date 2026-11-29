@@ -69,7 +69,7 @@ public final class EditRecovery {
                 } catch (IOException e) {
                     return; // an unwritable home: nothing kept, the edit still on screen
                 }
-                write(file, properties);
+                ConfigFile.write(file, properties, "An edit Mirada had not saved; deleted once it is.");
             });
         }
 
@@ -157,27 +157,6 @@ public final class EditRecovery {
             return new Kept(file, path, edit, properties.getProperty("shape", "FREE"));
         } catch (NumberFormatException e) {
             return null;
-        }
-    }
-
-    /** Through a temporary file moved into place, so a crash while writing leaves the last one whole. */
-    private static void write(Path file, Properties properties) {
-        Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-        try {
-            try (java.io.Writer out = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                properties.store(out, "An edit Mirada had not saved; deleted once it is.");
-            }
-            try {
-                Files.move(
-                        temporary,
-                        file,
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
-                Files.move(temporary, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException e) {
-            // An unwritable home: nothing kept, the edit still on screen.
         }
     }
 

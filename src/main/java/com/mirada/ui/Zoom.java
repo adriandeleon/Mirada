@@ -65,6 +65,21 @@ final class Zoom {
         return Math.clamp(offset, view - content, 0);
     }
 
+    /**
+     * The point of the content at the centre of the view, as a fraction of the content from its
+     * left (or top) edge, 0 to 1: what a zoom is remembered by (WIN-09), so it comes back to the same
+     * detail in a view of another size.
+     */
+    static double focusOf(double offset, double content, double view) {
+        if (content <= 0) return 0.5;
+        return Math.clamp((view / 2 - offset) / content, 0, 1);
+    }
+
+    /** The offset that puts {@code focus} (a {@link #focusOf} fraction) at the centre of the view. */
+    static double offsetFor(double focus, double content, double view) {
+        return view / 2 - focus * content;
+    }
+
     /** {@code Fit · 23%} while fitting, otherwise {@code 150%}. */
     static String label(double scale, boolean fitted) {
         String percent = tr("zoom.percent", Math.max(1, Math.round(scale * 100)));

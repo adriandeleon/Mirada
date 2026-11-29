@@ -13,7 +13,8 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * Export Configuration (SET-12, Pauta 4.0.1): the config folder as a timestamped {@code .zip};
- * {@link ConfigImport} reads one back. What is only this run's stays out: the session logs, the
+ * {@link ConfigImport} reads one back. What is only this run's or this computer's stays out: the
+ * session logs, the session itself ({@link Session}: where the window was, the recent folders), the
  * files kept aside ({@code .bak}), half-written ones ({@code .tmp}) and the unsaved edits kept for
  * a crash ({@link EditRecovery}).
  *
@@ -37,7 +38,8 @@ public final class ConfigExport {
                 && !name.endsWith(".bak")
                 && !name.endsWith(".tmp")
                 && !name.startsWith(".")
-                && !relative.startsWith(EditRecovery.FOLDER);
+                && !relative.startsWith(EditRecovery.FOLDER)
+                && !relative.toString().equals(Session.FILE_NAME);
     }
 
     /**
