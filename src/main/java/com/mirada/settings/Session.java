@@ -9,11 +9,12 @@ import java.util.Properties;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Where Mirada was, as against what it is set to do (SET-08, Pauta 6.2.0): {@code session.properties}
- * beside {@code settings.properties}. The window's place, the recent folders, when the update check
- * last answered, which panels were open (TABS-15) and the zoom of the last image left zoomed in
- * (WIN-09). None of it is a preference, so none of it is exported ({@link ConfigExport}) or shown in
- * Settings.
+ * Where Mirada was, as against what it is set to do (SET-08, Pauta 6.2.0): {@code session.json}
+ * beside {@code settings.json}, one value per dotted key ({@link ConfigJson}; a {@code
+ * session.properties} of a development build is converted once). The window's place, the recent
+ * folders, when the update check last answered, which panels were open (TABS-15) and the zoom of
+ * the last image left zoomed in (WIN-09). None of it is a preference, so none of it is exported
+ * ({@link ConfigExport}) or shown in Settings.
  *
  * <p>Until 0.4.0 all of it was in {@code settings.properties}; the first run that finds no session
  * file takes those keys from it ({@link #load}), and the settings file drops them as it is next
@@ -22,10 +23,14 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Session {
 
-    static final String FILE_NAME = "session.properties";
+    static final String FILE_NAME = "session.json";
 
-    /** The version of {@code session.properties} this build writes ({@code schemaVersion}, SET-09). */
-    public static final int SCHEMA_VERSION = 1;
+    /**
+     * The version of {@code session.json} this build writes ({@code schemaVersion}, SET-09): 1 for
+     * the {@code session.properties} of the builds between 0.4.0 and the JSON files, 2 since
+     * (PLAT-14). A bump needs a step in {@link Migrations}.
+     */
+    public static final int SCHEMA_VERSION = 2;
 
     public static final int MAX_RECENT = 10;
 
@@ -78,8 +83,9 @@ public final class Session {
     }
 
     /**
-     * Reads the file. Without one, the session keys of an older {@code settings.properties} ({@code
-     * fromSettings}) are taken and written at once, so they outlive the settings file dropping them.
+     * Reads the file. Without one (or a {@code session.properties} to convert), the session keys of
+     * an older settings file ({@code fromSettings}) are taken and written at once, so they outlive
+     * the settings file dropping them.
      */
     void load(Properties fromSettings) {
         ConfigFile.Result read = ConfigFile.read(file, Migrations.SESSION);
@@ -298,7 +304,7 @@ public final class Session {
     void save() {
         if (!writable) return;
         Properties ours = properties();
-        writes.latest(file, () -> ConfigFile.write(file, ours, "Mirada's session: where it was. Not settings."));
+        writes.latest(file, () -> ConfigFile.write(file, ours, Migrations.SESSION));
     }
 
     /** Writes the file from now on with {@code writes}: the settings', off the FX thread. */

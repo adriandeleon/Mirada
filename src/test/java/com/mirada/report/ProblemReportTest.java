@@ -20,7 +20,7 @@ class ProblemReportTest {
 
     @Test
     void theReportHasTheSettingsAndTheEndOfTheLog() {
-        Settings settings = new Settings(folder.resolve("settings.properties"));
+        Settings settings = new Settings(folder.resolve("settings.json"));
         String log = "x".repeat(ProblemReport.LOG_TAIL) + "the last line";
         String report = ProblemReport.build(settings, log);
         assertTrue(report.startsWith("Settings: theme=system, sort=name"), report);

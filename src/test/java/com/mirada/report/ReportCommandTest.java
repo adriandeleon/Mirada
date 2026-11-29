@@ -40,7 +40,7 @@ class ReportCommandTest {
 
         Path here = Files.createDirectories(folder.resolve("here"));
         int code = ReportCommand.run(
-                config.resolve("settings.properties"),
+                config.resolve("settings.json"),
                 here,
                 new PrintStream(printed, true, StandardCharsets.UTF_8),
                 url -> opened.add(url),
@@ -59,14 +59,14 @@ class ReportCommandTest {
         assertTrue(printed.toString(StandardCharsets.UTF_8)
                 .contains("Wrote the redacted report to " + written.toAbsolutePath()));
         assertFalse(Files.exists(config.resolve(ReportCommand.FILE)), "not in the config folder");
-        assertFalse(Files.exists(config.resolve("settings.properties")), "the report never writes the settings");
+        assertFalse(Files.exists(config.resolve("settings.json")), "the report never writes the settings");
     }
 
     @Test
     void withNoBrowserTheLinkIsPrinted() {
         ByteArrayOutputStream printed = new ByteArrayOutputStream();
         int code = ReportCommand.run(
-                folder.resolve("settings.properties"),
+                folder.resolve("settings.json"),
                 folder,
                 new PrintStream(printed, true, StandardCharsets.UTF_8),
                 url -> false,
@@ -82,7 +82,7 @@ class ReportCommandTest {
         Path temp = Files.createDirectories(folder.resolve("temp"));
         ByteArrayOutputStream printed = new ByteArrayOutputStream();
         int code = ReportCommand.run(
-                folder.resolve("config/settings.properties"),
+                folder.resolve("config/settings.json"),
                 here,
                 temp,
                 new PrintStream(printed, true, StandardCharsets.UTF_8),

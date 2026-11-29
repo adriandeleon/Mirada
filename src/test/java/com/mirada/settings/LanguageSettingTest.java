@@ -9,7 +9,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The interface's language: blank follows the system, a code is kept as written (INTL-02). */
 class LanguageSettingTest {
@@ -19,16 +18,16 @@ class LanguageSettingTest {
 
     @Test
     void aChosenLanguageSurvivesARestart() throws IOException {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Settings settings = new Settings(file);
         settings.load();
         assertEquals("", settings.language(), "the system's, by default");
-        assertFalse(Files.exists(file) && Files.readString(file).contains("language="), "not written while blank");
+        assertFalse(Files.exists(file) && ConfigFixture.read(file).containsKey("language"), "not written while blank");
         settings.setLanguage(" ES ");
         Settings again = new Settings(file);
         again.load();
         assertEquals("es", again.language());
-        assertTrue(Files.readString(file).contains("language=es"));
+        assertEquals("es", ConfigFixture.read(file).getProperty("language"));
     }
 
     @Test

@@ -63,7 +63,7 @@ final class WindowFixture implements AutoCloseable {
     /** As {@link #open(Path, Path)}, the settings changed by {@code setUp} before the window reads them. */
     static WindowFixture open(Path config, @Nullable Path path, Consumer<Settings> setUp) throws Exception {
         FxTestSupport.start();
-        Settings settings = new Settings(config.resolve("settings.properties"));
+        Settings settings = new Settings(config.resolve("settings.json"));
         settings.load();
         settings.session().setWindow(new Session.WindowPlace(0, 0, 1000, 760, false));
         setUp.accept(settings);

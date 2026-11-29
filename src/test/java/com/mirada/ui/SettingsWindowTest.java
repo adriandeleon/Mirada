@@ -52,7 +52,7 @@ class SettingsWindowTest {
     @BeforeEach
     void open() throws Exception {
         FxTestSupport.start();
-        settings = new Settings(dir.resolve("settings.properties"));
+        settings = new Settings(dir.resolve("settings.json"));
         settings.load();
         window = call(() -> new SettingsWindow(settings, ViewerWindow.stylesheet(), ran::add));
         Stage owner = call(Stage::new);
@@ -228,7 +228,7 @@ class SettingsWindowTest {
         Settings was = settings;
 
         // A restart: the file read again, and a new window over it.
-        Settings again = new Settings(dir.resolve("settings.properties"));
+        Settings again = new Settings(dir.resolve("settings.json"));
         again.load();
         assertEquals(Settings.ThemeChoice.DARK, again.theme());
         assertEquals(!new Settings(dir.resolve("none.properties")).startWithThumbnails(), again.startWithThumbnails());

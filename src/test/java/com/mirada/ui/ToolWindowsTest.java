@@ -70,7 +70,7 @@ class ToolWindowsTest {
     @BeforeEach
     void setUp() throws Exception {
         FxTestSupport.start();
-        settings = new Settings(dir.resolve("settings.properties"));
+        settings = new Settings(dir.resolve("settings.json"));
         owner = call(Stage::new);
         fx(() -> {
             owner.setX(0);

@@ -16,7 +16,7 @@ class SettingsTest {
 
     @Test
     void theDefaultsWithoutAFile(@TempDir Path dir) {
-        Settings settings = new Settings(dir.resolve("settings.properties"));
+        Settings settings = new Settings(dir.resolve("settings.json"));
         settings.load();
         assertEquals(Settings.ThemeChoice.SYSTEM, settings.theme());
         assertFalse(settings.startWithThumbnails());
@@ -29,7 +29,7 @@ class SettingsTest {
 
     @Test
     void theFolderOrderZoomAndSlideshowAreKept(@TempDir Path dir) {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Settings settings = new Settings(file);
         settings.setSorting(new Sorting(Sorting.By.DATE, true));
         settings.setKeepZoom(true);
@@ -46,7 +46,7 @@ class SettingsTest {
 
     @Test
     void theStripsSideAndNamesAreKept(@TempDir Path dir) {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Settings settings = new Settings(file);
         settings.load();
         assertFalse(settings.thumbnailsAtSide());
@@ -65,7 +65,7 @@ class SettingsTest {
 
     @Test
     void everyChangeIsWrittenThroughAndReadBack(@TempDir Path dir) {
-        Path file = dir.resolve("nested/settings.properties");
+        Path file = dir.resolve("nested/settings.json");
         Settings settings = new Settings(file);
         int[] notified = {0};
         settings.addListener(() -> notified[0]++);
@@ -87,8 +87,8 @@ class SettingsTest {
     /** The file is meant to be edited by hand, so nonsense in it is the defaults, not a failed start. */
     @Test
     void badValuesAreClampedOnRead(@TempDir Path dir) throws IOException {
-        Path file = Files.writeString(
-                dir.resolve("settings.properties"), "theme=purple\ncontrols.hideSeconds=999\nstart.info= TRUE \n");
+        Path file = ConfigFixture.write(
+                dir.resolve("settings.json"), "theme=purple\ncontrols.hideSeconds=999\nstart.info= TRUE \n");
         Settings settings = new Settings(file);
         settings.load();
         assertEquals(Settings.ThemeChoice.SYSTEM, settings.theme());
@@ -100,7 +100,7 @@ class SettingsTest {
 
     @Test
     void thePalettesKeysAreKeptAndBlankIsTheDefault(@TempDir Path dir) {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Settings settings = new Settings(file);
         settings.setPaletteKeys(" M-x,  f1 ");
         Settings again = new Settings(file);
@@ -114,8 +114,8 @@ class SettingsTest {
     /** The keymap and the user's keys over it (KBD-11): hand-edited, kept through every write. */
     @Test
     void theKeymapAndTheUsersKeysAreKept(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("settings.properties");
-        Files.writeString(file, "keymap=Emacs\nkeys.go.next=n,  space\nkeys.view.zoomIn=\nkeys.=x\n");
+        Path file = dir.resolve("settings.json");
+        ConfigFixture.write(file, "keymap=Emacs\nkeys.go.next=n,  space\nkeys.view.zoomIn=\nkeys.=x\n");
         Settings settings = new Settings(file);
         settings.load();
         assertEquals("emacs", settings.keymap());
@@ -141,7 +141,7 @@ class SettingsTest {
         assertTrue(Settings.booleanOf("", true));
 
         Path file = dir.resolve(Settings.FILE_NAME);
-        Files.writeString(file, "window.statusBar=yes\nupdates.check=0\nview.keepZoom=on\n");
+        ConfigFixture.write(file, "window.statusBar=yes\nupdates.check=0\nview.keepZoom=on\n");
         Settings settings = new Settings(file);
         settings.load();
         assertTrue(settings.statusBar(), "on by default");

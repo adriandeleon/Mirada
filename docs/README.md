@@ -17,7 +17,7 @@ change.
 | [gotchas.md](gotchas.md) | Things that will bite you, by part of the app |
 | [release.md](release.md) | Tagging a release, what the Release workflow does, signing |
 | [building-and-packaging.md](building-and-packaging.md) | The codec bundle, the native image that ships, the installers, start-up numbers |
-| [decisions/](decisions/README.md) | Decision records: the native image, libjpeg-turbo, codecs from source, `.properties`, no TestFX yet |
+| [decisions/](decisions/README.md) | Decision records: the native image, libjpeg-turbo, codecs from source, config in JSON, no TestFX yet |
 | [reference/](reference/README.md) | History: older measurements and the native image experiment |
 | [competitive-landscape.md](competitive-landscape.md) | Other image viewers, and what Mirada takes from each |
 | [pauta-audit.md](pauta-audit.md) | Where Mirada stands against each rule of its Pauta edition, with evidence; regenerated, not edited |

@@ -37,7 +37,8 @@ public final class ConfigExport {
                 && !name.endsWith(".bak")
                 && !name.endsWith(".tmp")
                 && !name.startsWith(".")
-                && !relative.toString().equals(Session.FILE_NAME);
+                && !relative.toString().equals(Session.FILE_NAME)
+                && !relative.toString().equals("session.properties");
     }
 
     /**

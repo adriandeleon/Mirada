@@ -323,7 +323,7 @@ class ViewerWindowTest {
                 window.stage.setWidth(700);
             });
         }
-        com.mirada.settings.Settings saved = new com.mirada.settings.Settings(dir.resolve("moved/settings.properties"));
+        com.mirada.settings.Settings saved = new com.mirada.settings.Settings(dir.resolve("moved/settings.json"));
         saved.load();
         assertEquals(20, saved.session().window().x(), "its place is saved as it closes");
         assertEquals(700, saved.session().window().width());

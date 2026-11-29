@@ -66,7 +66,7 @@ class BookmarksWindowTest {
     void open() throws Exception {
         FxTestSupport.start();
         photos = WindowFixture.threeImages(dir.resolve("photos"));
-        bookmarks = new Bookmarks(dir.resolve("bookmarks.properties"));
+        bookmarks = new Bookmarks(dir.resolve("bookmarks.json"));
         bookmarks.toggle(photos.resolve("a.png").toAbsolutePath(), false);
         bookmarks.setNote(photos.resolve("b.png").toAbsolutePath(), false, "The lighthouse at dusk");
         bookmarks.toggle(photos.toAbsolutePath(), true);

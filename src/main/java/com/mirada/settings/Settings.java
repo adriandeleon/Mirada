@@ -17,10 +17,11 @@ import org.jspecify.annotations.Nullable;
 /**
  * Mirada's settings: theme, what opens at start, how long the floating controls stay, the folder's
  * order, whether stepping keeps the zoom, the slideshow's pace, the interface's zoom, the keys that open the palette, the
- * keymap and the user's own keys on top of it, the status bar, and the update check. In {@code settings.properties},
+ * keymap and the user's own keys on top of it, the status bar, and the update check. In {@code settings.json},
  * in the config folder ({@link ConfigDir}: {@code ~/.mirada} unless the command line or {@code
- * MIRADA_CONFIG_DIR} names another), Termina's way: a plain file meant to be hand-edited, every
- * value clamped on read as well as on write, so a bad edit cannot break the next start, and every
+ * MIRADA_CONFIG_DIR} names another), one value per dotted key ({@link ConfigJson}; a {@code
+ * settings.properties} of 0.1 to 0.4 is converted once), Termina's way: a plain file meant to be
+ * hand-edited, every value clamped on read as well as on write, so a bad edit cannot break the next start, and every
  * change written through at once (the settings window has no OK button).
  *
  * <p>FX thread only; the file itself is written on {@link FileWrites}' thread once {@link #writeOn}
@@ -70,13 +71,14 @@ public final class Settings {
     static final String CHECK_FOR_UPDATES = "updates.check";
 
     /**
-     * The version of {@code settings.properties} this build writes ({@code schemaVersion}, SET-09):
-     * 1 for the unversioned files of 0.1 to 0.3, 2 since, 3 once the two panels' commands became
-     * {@code tool.properties} and {@code tool.thumbnails}, 4 once the window's place, the recent
-     * folders and the last update check moved to {@code session.properties} ({@link Session}). A
-     * bump needs a step in {@link Migrations}.
+     * The version of {@code settings.json} this build writes ({@code schemaVersion}, SET-09): 1 for
+     * the unversioned files of 0.1 to 0.3, 2 since, 3 once the two panels' commands became {@code
+     * tool.properties} and {@code tool.thumbnails}, 4 once the window's place, the recent folders and
+     * the last update check moved to the session's file ({@link Session}), 5 once the file was JSON
+     * ({@code settings.json}, PLAT-14) instead of {@code settings.properties}. A bump needs a step in
+     * {@link Migrations}.
      */
-    public static final int SCHEMA_VERSION = 4;
+    public static final int SCHEMA_VERSION = 5;
 
     public static final int MIN_HIDE_SECONDS = 1;
     public static final int MAX_HIDE_SECONDS = 10;
@@ -129,7 +131,7 @@ public final class Settings {
         return (folder != null ? folder : ConfigDir.resolve(null, false)).resolve(FILE_NAME);
     }
 
-    static final String FILE_NAME = "settings.properties";
+    static final String FILE_NAME = "settings.json";
 
     public Path file() {
         return file;
@@ -155,9 +157,10 @@ public final class Settings {
 
     /**
      * Reads the file; a missing or unreadable one leaves the defaults. One that will not decode is
-     * kept as {@code settings.properties.corrupt.bak}, one a newer Mirada wrote as {@code
-     * settings.properties.v<n>.bak}, and an older one is brought forward ({@link ConfigFile},
-     * {@link Migrations}); one that cannot be read is not written over this run.
+     * kept as {@code settings.json.corrupt.bak}, one a newer Mirada wrote as {@code
+     * settings.json.v<n>.bak}, an older one is brought forward and an older Mirada's {@code
+     * settings.properties} converted ({@link ConfigFile}, {@link Migrations}); one that cannot be read
+     * is not written over this run.
      */
     public void load() {
         ConfigFile.Result read = ConfigFile.read(file, Migrations.SETTINGS);
@@ -649,6 +652,6 @@ public final class Settings {
     }
 
     private static void write(Path file, Properties properties) {
-        ConfigFile.write(file, properties, "Mirada settings. Edit freely; bad values fall back to defaults.");
+        ConfigFile.write(file, properties, Migrations.SETTINGS);
     }
 }

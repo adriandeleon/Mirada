@@ -72,7 +72,7 @@ class MenusFxTest {
             Fonts.ready();
             Theme.apply(Settings.ThemeChoice.LIGHT);
             stage = new Stage();
-            Settings settings = new Settings(config.resolve("settings.properties"));
+            Settings settings = new Settings(config.resolve("settings.json"));
             window = new ViewerWindow(stage, settings, link -> {});
             window.show();
             // The Headless platform's screen is 1000 pixels square and draws nothing past it.

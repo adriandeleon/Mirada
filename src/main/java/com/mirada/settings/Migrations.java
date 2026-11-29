@@ -11,7 +11,8 @@ import java.util.function.UnaryOperator;
  * has one and the chain never has a gap ({@code MigrationsTest} checks). A file newer than the
  * running build is not migrated but kept aside ({@link ConfigFile}, SET-10).
  *
- * <p>Pure: properties in, properties out.
+ * <p>Pure: properties in, properties out. The steps work over a file's flat keys ({@link ConfigJson}),
+ * whether it was read from JSON or from the {@code .properties} file of Mirada 0.1 to 0.4.
  */
 final class Migrations {
 
@@ -21,8 +22,16 @@ final class Migrations {
     /** A file with no {@link #VERSION_KEY} predates versioning (0.1 to 0.3) and is version 1. */
     static final int UNVERSIONED = 1;
 
-    /** One file's current version and its steps up to it, by the version each starts from. */
-    record Schema(String file, int version, Map<Integer, UnaryOperator<Properties>> steps) {
+    /**
+     * One file's current version and its steps up to it, by the version each starts from, and the
+     * shape of its JSON ({@link ConfigJson}).
+     */
+    record Schema(String file, int version, Map<Integer, UnaryOperator<Properties>> steps, ConfigJson.Shape shape) {
+
+        /** A file of one value per key. */
+        Schema(String file, int version, Map<Integer, UnaryOperator<Properties>> steps) {
+            this(file, version, steps, ConfigJson.Shape.FLAT);
+        }
 
         /** Whether every version from {@link #UNVERSIONED} up to the current one has a step. */
         boolean complete() {
@@ -34,15 +43,24 @@ final class Migrations {
     }
 
     /**
-     * {@code settings.properties}. Version 2 only adds {@code schemaVersion} itself: the identity
-     * step. Version 4 moved the session's keys to {@code session.properties}: the identity too, as
-     * {@link Session#load} takes them from the file as read and the settings' next write leaves them
-     * out.
+     * {@code settings.json}. Version 2 only adds {@code schemaVersion} itself: the identity step.
+     * Version 4 moved the session's keys to {@code session.properties}: the identity too, as {@link
+     * Session#load} takes them from the file as read and the settings' next write leaves them out.
+     * Version 5 is the file as JSON ({@code settings.json}, PLAT-14) with the same keys: the
+     * identity, the conversion being {@link ConfigFile#convert}'s.
      */
     static final Schema SETTINGS = new Schema(
             Settings.FILE_NAME,
             Settings.SCHEMA_VERSION,
-            Map.of(1, UnaryOperator.identity(), 2, Migrations::panelCommandsRenamed, 3, UnaryOperator.identity()));
+            Map.of(
+                    1,
+                    UnaryOperator.identity(),
+                    2,
+                    Migrations::panelCommandsRenamed,
+                    3,
+                    UnaryOperator.identity(),
+                    4,
+                    UnaryOperator.identity()));
 
     /**
      * The two tool panels' commands moved from {@code view.*} to {@code tool.*} (TABS-13, Pauta
@@ -66,14 +84,22 @@ final class Migrations {
     }
 
     /**
-     * {@code bookmarks.properties}. Version 2 only adds {@code schemaVersion} itself: the identity
-     * step.
+     * {@code bookmarks.json}. Version 2 only adds {@code schemaVersion} itself: the identity step.
+     * Version 3 is the file as JSON, its marks a list (PLAT-14): the identity over the flat keys, the
+     * conversion being {@link ConfigFile#convert}'s.
      */
-    static final Schema BOOKMARKS =
-            new Schema(Bookmarks.FILE_NAME, Bookmarks.SCHEMA_VERSION, Map.of(1, UnaryOperator.identity()));
+    static final Schema BOOKMARKS = new Schema(
+            Bookmarks.FILE_NAME,
+            Bookmarks.SCHEMA_VERSION,
+            Map.of(1, UnaryOperator.identity(), 2, UnaryOperator.identity()),
+            ConfigJson.Shape.MARKS);
 
-    /** {@code session.properties}, versioned from its first release (SET-08). */
-    static final Schema SESSION = new Schema(Session.FILE_NAME, Session.SCHEMA_VERSION, Map.of());
+    /**
+     * {@code session.json}, versioned from its first release (SET-08). Version 2 is the file as JSON
+     * (PLAT-14): the identity.
+     */
+    static final Schema SESSION =
+            new Schema(Session.FILE_NAME, Session.SCHEMA_VERSION, Map.of(1, UnaryOperator.identity()));
 
     private Migrations() {}
 

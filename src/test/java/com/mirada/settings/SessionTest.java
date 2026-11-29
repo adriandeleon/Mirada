@@ -1,7 +1,6 @@
 package com.mirada.settings;
 
 import java.io.IOException;
-import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -24,17 +23,13 @@ class SessionTest {
         return settings;
     }
 
-    private static Properties read(Path file) throws IOException {
-        Properties properties = new Properties();
-        try (Reader in = Files.newBufferedReader(file)) {
-            properties.load(in);
-        }
-        return properties;
+    private static Properties read(Path file) {
+        return ConfigFixture.read(file);
     }
 
     @Test
     void theSessionIsAFileBesideTheSettings(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Settings settings = loaded(file);
         settings.session().setWindow(new Session.WindowPlace(10, 20, 800, 600, false));
         settings.setKeepZoom(true);
@@ -44,13 +39,14 @@ class SessionTest {
         assertEquals("10,20,800,600", read(session).getProperty("window.bounds"));
         assertNull(read(file).getProperty("window.bounds"), "no session in the settings");
         assertEquals("true", read(file).getProperty("view.keepZoom"));
-        assertEquals("1", read(session).getProperty("schemaVersion"));
+        assertEquals(Integer.toString(Session.SCHEMA_VERSION), read(session).getProperty("schemaVersion"));
     }
 
     @Test
     void anOlderSettingsFileHandsItsSessionOverAndDropsIt(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("settings.properties");
-        Files.writeString(file, """
+        Path file = dir.resolve("settings.json");
+        // A settings.properties of 0.1 to 0.3, converted as it is read.
+        Files.writeString(dir.resolve("settings.properties"), """
                 schemaVersion=3
                 theme=dark
                 window.bounds=10,20,800,600
@@ -68,7 +64,7 @@ class SessionTest {
 
         settings.setKeepZoom(true); // the settings' next write
         Properties after = read(file);
-        assertEquals("4", after.getProperty("schemaVersion"));
+        assertEquals(Integer.toString(Settings.SCHEMA_VERSION), after.getProperty("schemaVersion"));
         assertEquals("dark", after.getProperty("theme"));
         for (String key : List.of("window.bounds", "window.maximized", "recent.0", "updates.lastCheck"))
             assertNull(after.getProperty(key), key);
@@ -81,15 +77,15 @@ class SessionTest {
 
     @Test
     void aSessionFileWinsOverWhatAnOlderSettingsFileStillHolds(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("settings.properties");
-        Files.writeString(file, "schemaVersion=3\nrecent.0=/old\n");
-        Files.writeString(dir.resolve(Session.FILE_NAME), "schemaVersion=1\nrecent.0=/new\n");
+        Path file = dir.resolve("settings.json");
+        Files.writeString(dir.resolve("settings.properties"), "schemaVersion=3\nrecent.0=/old\n");
+        ConfigFixture.write(dir.resolve(Session.FILE_NAME), "schemaVersion=2\nrecent.0=/new\n");
         assertEquals(List.of(Path.of("/new")), loaded(file).session().recent());
     }
 
     @Test
     void recentFoldersAreKeptLatestFirstWithoutCopies(@TempDir Path dir) {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Session session = loaded(file).session();
         session.addRecent(Path.of("/photos/a"));
         session.addRecent(Path.of("/photos/b"));
@@ -110,7 +106,7 @@ class SessionTest {
 
     @Test
     void theWindowsPlaceIsKept(@TempDir Path dir) {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Session session = loaded(file).session();
         assertNull(session.window());
         session.setWindow(new Session.WindowPlace(-1200, 40, 1400, 900, true));
@@ -130,7 +126,7 @@ class SessionTest {
 
     @Test
     void thePanelsAreKeptAsTheyWereLeft(@TempDir Path dir) {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Session session = loaded(file).session();
         assertFalse(session.thumbnails() || session.info() || session.allMetadata(), "closed until left open");
         session.setPanels(true, true, false);
@@ -142,7 +138,7 @@ class SessionTest {
 
     @Test
     void theLastImageLeftZoomedInIsKeptUntilItIsLeftFitted(@TempDir Path dir) {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Path a = Path.of("/photos/a.jpg");
         Path b = Path.of("/photos/b.jpg");
         Session session = loaded(file).session();
