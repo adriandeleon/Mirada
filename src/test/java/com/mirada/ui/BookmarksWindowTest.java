@@ -221,9 +221,11 @@ class BookmarksWindowTest {
             WindowFixture.press(pane, "Save");
         });
         press(KeyCode.F2);
-        assertEquals(
-                "The lighthouse, at dawn",
-                bookmarks.note(photos.resolve("b.png").toAbsolutePath()));
+        // Saved through the bookmarks' own write, which may land just after the dialog closes.
+        FxTestSupport.waitUntil(
+                "the note saved",
+                () -> "The lighthouse, at dawn"
+                        .equals(bookmarks.note(photos.resolve("b.png").toAbsolutePath())));
 
         // CONF-01, CONF-07: no question; the undo puts the mark and its note back.
         Path lighthouse = photos.resolve("b.png").toAbsolutePath();
