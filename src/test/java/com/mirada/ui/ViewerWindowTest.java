@@ -869,8 +869,16 @@ class ViewerWindowTest {
             assertTrue(
                     tick instanceof javafx.scene.control.Label l && AppMenus.TICK.equals(l.getText()),
                     "the sidebar is open: ticked");
-            Menu sort = (Menu)
-                    items.stream().filter(i -> i instanceof Menu).findFirst().orElseThrow();
+            assertTrue(items.stream().noneMatch(i -> i instanceof Menu), "the image's menu has no submenu");
+            assertTrue(
+                    items.stream().noneMatch(i -> Command.SLIDESHOW.label().equals(i.getText())),
+                    "the image's menu holds what is done to the image, not the window's modes");
+            ContextMenu stripMenu =
+                    call(() -> (ContextMenu) FxTestSupport.invoke(window.window, "stripMenu", new Class<?>[0]));
+            Menu sort = (Menu) stripMenu.getItems().stream()
+                    .filter(i -> i instanceof Menu)
+                    .findFirst()
+                    .orElseThrow();
             assertFalse(sort.isDisable());
             fx(() -> sort.getItems().get(2).fire());
             assertEquals(Sorting.By.SIZE, window.settings.sorting().by(), "the menu's item runs its command");

@@ -183,6 +183,10 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Changed
 
+- **A shorter right-click menu on the image.** It holds what is done to the image: copy, show in
+  folder, zoom, rotate, bookmark, note, rename, trash and its properties, half the rows it had, so
+  it fits on a laptop's screen. Opening, the thumbnails, full screen and the slideshow are in the
+  menu bar and the palette; Sort moved to the menu of the thumbnail strip's empty space.
 - **Default Command Palette Keys asks first** when the palette has keys of your own, and only then
   puts its default keys back.
 - **The Debug Log's find bar searches once typing pauses**, not on the first key.

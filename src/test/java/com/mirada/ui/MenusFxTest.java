@@ -276,11 +276,11 @@ class MenusFxTest {
         });
     }
 
-    /** KBD-04: with no folder, the image menu's Sort submenu stays, greyed, and says why. */
+    /** KBD-04: with no folder, the strip menu's Sort submenu stays, greyed, and says why. */
     @Test
     void theSortSubmenuSaysWhyItCannotRun() throws Exception {
         fx(() -> {
-            ContextMenu menu = rightClick(viewport());
+            ContextMenu menu = (ContextMenu) FxTestSupport.invoke(window, "stripMenu", new Class<?>[0]);
             Menu sort = menu.getItems().stream()
                     .filter(Menu.class::isInstance)
                     .map(Menu.class::cast)

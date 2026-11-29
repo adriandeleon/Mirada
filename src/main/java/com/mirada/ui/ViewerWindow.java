@@ -580,8 +580,8 @@ public final class ViewerWindow {
     }
 
     /**
-     * The strip's own menu, for a right-click past its last image: closing it, and where it stands
-     * and what it shows. A right-click on an image opens that image's menu ({@link #contextMenu}).
+     * The strip's own menu, for a right-click past its last image: closing it, where it stands, what
+     * it shows and the folder's order. A right-click on an image opens that image's menu ({@link #contextMenu}).
      */
     private ContextMenu stripMenu() {
         MenuItem hide = AppMenus.commandRow(
@@ -596,7 +596,9 @@ public final class ViewerWindow {
                 new SeparatorMenuItem(),
                 item(Command.THUMBNAILS_AT_SIDE),
                 item(Command.THUMBNAIL_CAPTIONS),
-                item(Command.THUMBNAIL_NAMES)));
+                item(Command.THUMBNAIL_NAMES),
+                new SeparatorMenuItem(),
+                sortMenu()));
         Popups.closedByWindow(menu);
         return menu;
     }
@@ -2120,37 +2122,29 @@ public final class ViewerWindow {
         e.consume();
     }
 
+    /**
+     * The image's menu (MENU-05): what can be done to the image shown, nothing more. Opening files,
+     * the strip, the order and the window's modes are the menu bar's, the palette's and the strip's.
+     */
     private ContextMenu contextMenu() {
         ContextMenu menu = AppMenus.aligned(new ContextMenu(
                 item(Command.PALETTE),
                 new SeparatorMenuItem(),
-                item(Command.OPEN),
-                item(Command.OPEN_FOLDER),
+                item(Command.COPY),
+                item(Command.SHOW_IN_FOLDER),
                 new SeparatorMenuItem(),
                 item(Command.FIT),
                 item(Command.ACTUAL_SIZE),
                 item(Command.ROTATE_CLOCKWISE),
                 item(Command.ROTATE_COUNTERCLOCKWISE),
                 new SeparatorMenuItem(),
-                item(Command.COPY),
-                item(Command.SHOW_IN_FOLDER),
-                new SeparatorMenuItem(),
                 item(Command.BOOKMARK),
                 item(Command.NOTE),
-                item(Command.GO_TO_BOOKMARK),
-                item(Command.BOOKMARKS),
                 new SeparatorMenuItem(),
                 item(Command.RENAME),
                 item(Command.MOVE_TO_TRASH),
                 new SeparatorMenuItem(),
-                sortMenu(),
-                item(Command.INFO),
-                item(Command.THUMBNAILS),
-                item(Command.THUMBNAILS_AT_SIDE),
-                item(Command.THUMBNAIL_CAPTIONS),
-                item(Command.THUMBNAIL_NAMES),
-                item(Command.FULL_SCREEN),
-                item(Command.SLIDESHOW)));
+                item(Command.INFO)));
         Popups.closedByWindow(menu);
         return menu;
     }
