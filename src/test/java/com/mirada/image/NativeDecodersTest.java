@@ -80,7 +80,7 @@ class NativeDecodersTest {
     /**
      * An iPhone's HEIC: a grid of tiles whose last column and row are cut off, turned upright by irot
      * and tagged with EXIF orientation 6 as well, its profile on the tiles rather than the grid
-     * (scripts/write-heic-grid.py). Upright it is 48 × 32, red on the left and blue on the right.
+     * (scripts/WriteHeicGrid.java). Upright it is 48 × 32, red on the left and blue on the right.
      */
     @Test
     void decodesAnIphoneStyleGridTurnedOnce() throws Exception {
