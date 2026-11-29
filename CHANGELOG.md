@@ -8,8 +8,15 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-16
+
 ### Added
 
+- **Print.** **Print…** in the File menu and the palette prints the image as it stands on screen,
+  turned as you turned it, through your desktop's own print dialog: GTK's on Linux, the system's on
+  macOS and Windows, with their printers, paper, copies and Print to File. The image fills the page,
+  centred, and a wide image starts on a landscape page. It has no key of its own (Ctrl+P is Go to
+  Image); `keys.file.print=…` in the settings file gives it one.
 - **Editora Light and Editora Dark themes.** Settings → Theme and **Theme…** in the palette offer
   Editora's "Caret & Ink" pair beside light, dark and high contrast: its grounds, its controls and
   its teal accent, which stays teal whatever accent colour the system has.
@@ -183,10 +190,11 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Changed
 
-- **A shorter right-click menu on the image.** It holds what is done to the image: copy, show in
-  folder, zoom, rotate, bookmark, note, rename, trash and its properties, half the rows it had, so
-  it fits on a laptop's screen. Opening, the thumbnails, full screen and the slideshow are in the
-  menu bar and the palette; Sort moved to the menu of the thumbnail strip's empty space.
+- **The image's right-click menu is shorter.** What acts on the image (fit, rotate, copy, rename,
+  trash, bookmark) stays at the top; the other bookmark commands, the order and the thumbnail
+  options are in Bookmarks, Sort and Thumbnails submenus. Open and Open Folder show only in an
+  empty window; with an image open they stay in the header's menu and on their keys. Full Screen
+  and Slideshow are in the View and Go menus and the palette, not on the image's menu.
 - **Default Command Palette Keys asks first** when the palette has keys of your own, and only then
   puts its default keys back.
 - **The Debug Log's find bar searches once typing pauses**, not on the first key.
@@ -325,6 +333,8 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Fixed
 
+- **A click inside a right-click menu but on none of its items closes it**, as a click outside it
+  does: on its edge, its padding or a separator, in a submenu too.
 - **An image too large for the memory left is refused with a message** naming its size, how much
   memory it needs and how much is free, read from its header before it is decoded, instead of
   running out of memory and leaving the window stuck; an animation too long to hold shows as a still,

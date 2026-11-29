@@ -31,6 +31,7 @@ import com.mirada.diagnostics.DebugLog;
 import com.mirada.folder.FolderImages;
 import com.mirada.folder.Sorting;
 import com.mirada.os.Os;
+import com.mirada.print.Printing;
 import com.mirada.settings.Bookmarks;
 import com.mirada.settings.Settings;
 import org.jspecify.annotations.Nullable;
@@ -400,6 +401,39 @@ class ViewerWindowTest {
             waitUntil("the turned copy", () -> Clipboard.getSystemClipboard().hasImage());
             assertEquals(
                     48.0, call(() -> Clipboard.getSystemClipboard().getImage().getWidth()));
+        }
+    }
+
+    @Test
+    void printSendsThePictureAsItStandsToThePrinter() throws Exception {
+        List<String> printed = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.concurrent.atomic.AtomicReference<Printing.Outcome> outcome =
+                new java.util.concurrent.atomic.AtomicReference<>(Printing.Outcome.SENT);
+        fx(() -> ViewerWindow.printWith((image, job, owner) -> {
+            printed.add(job + " " + image.width() + "x" + image.height());
+            return outcome.get();
+        }));
+        try (WindowFixture window = open("a.png")) {
+            window.run(Command.PRINT);
+            window.waitToSay("Sent a.png to the printer");
+            // Turned on screen, it prints turned.
+            window.run(Command.ROTATE_CLOCKWISE);
+            outcome.set(Printing.Outcome.CANCELLED);
+            window.run(Command.PRINT);
+            waitUntil("the turned print", () -> printed.size() == 2);
+            assertEquals(List.of("a.png 64x48", "a.png 48x64"), printed);
+            outcome.set(Printing.Outcome.NO_PRINTER);
+            window.run(Command.PRINT);
+            window.waitToSay("No printer is set up. Add one in the system's settings, then print again.");
+            fx(() -> ViewerWindow.printWith((image, job, owner) -> {
+                throw new java.io.IOException("out of paper");
+            }));
+            window.run(Command.PRINT);
+            window.waitToSay("Couldn't print a.png: out of paper");
+        } finally {
+            fx(() -> ViewerWindow.printWith((image, job, owner) -> {
+                throw new java.io.IOException("tests never print");
+            }));
         }
     }
 
@@ -869,14 +903,30 @@ class ViewerWindowTest {
             assertTrue(
                     tick instanceof javafx.scene.control.Label l && AppMenus.TICK.equals(l.getText()),
                     "the sidebar is open: ticked");
-            assertTrue(items.stream().noneMatch(i -> i instanceof Menu), "the image's menu has no submenu");
-            assertTrue(
-                    items.stream().noneMatch(i -> Command.SLIDESHOW.label().equals(i.getText())),
-                    "the image's menu holds what is done to the image, not the window's modes");
-            ContextMenu stripMenu =
-                    call(() -> (ContextMenu) FxTestSupport.invoke(window.window, "stripMenu", new Class<?>[0]));
-            Menu sort = (Menu) stripMenu.getItems().stream()
+            // The image's actions stay at the top; bookmarks, the order and the thumbnails are a
+            // submenu each, so the menu stays short.
+            List<String> submenus = items.stream()
                     .filter(i -> i instanceof Menu)
+                    .map(i -> i.getGraphic().getAccessibleText())
+                    .toList();
+            assertEquals(List.of("Bookmarks", "Sort", "Thumbnails"), submenus);
+            assertTrue(
+                    items.stream().noneMatch(i -> i.getUserData() == Command.OPEN),
+                    "Open is in an empty window's menu, not an image's");
+            assertTrue(
+                    items.stream()
+                            .noneMatch(i ->
+                                    i.getUserData() == Command.FULL_SCREEN || i.getUserData() == Command.SLIDESHOW),
+                    "the window's modes are the menu bar's, not the image's");
+            Menu thumbnails = (Menu) items.stream()
+                    .filter(i -> i instanceof Menu
+                            && "Thumbnails".equals(i.getGraphic().getAccessibleText()))
+                    .findFirst()
+                    .orElseThrow();
+            assertTrue(thumbnails.getItems().stream().anyMatch(i -> i.getUserData() == Command.THUMBNAIL_NAMES));
+            Menu sort = (Menu) items.stream()
+                    .filter(i ->
+                            i instanceof Menu && "Sort".equals(i.getGraphic().getAccessibleText()))
                     .findFirst()
                     .orElseThrow();
             assertFalse(sort.isDisable());

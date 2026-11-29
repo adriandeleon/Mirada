@@ -76,12 +76,15 @@ import com.mirada.folder.Sorting;
 import com.mirada.image.Animation;
 import com.mirada.image.ImageCache;
 import com.mirada.image.Orientation;
+import com.mirada.image.Shrink;
 import com.mirada.os.MacAppMenu;
 import com.mirada.os.Os;
 import com.mirada.os.Reveal;
 import com.mirada.os.Trash;
 import com.mirada.perf.Startup;
 import com.mirada.perf.Tour;
+import com.mirada.print.PrintLayout;
+import com.mirada.print.Printing;
 import com.mirada.report.Redactor;
 import com.mirada.settings.Bookmarks;
 import com.mirada.settings.FileWrites;
@@ -112,6 +115,18 @@ public final class ViewerWindow {
      */
     static final Executor FILES = Executors.newThreadPerTaskExecutor(
             Thread.ofVirtual().name("window-files-", 0).factory());
+
+    /** What prints: the desktop's dialog ({@link Printing#print}), or a test's stand-in, which never reaches a printer. */
+    interface Printer {
+        Printing.Outcome print(Raster image, String jobName, Window owner) throws IOException;
+    }
+
+    private static Printer printer = Printing::print;
+
+    /** Prints through {@code use} from now on; a test's, so no test ever reaches a real printer. FX thread. */
+    static void printWith(Printer use) {
+        printer = use;
+    }
 
     private final Stage stage;
     private final ImageViewport viewport = new ImageViewport();
@@ -165,6 +180,11 @@ public final class ViewerWindow {
     private final MessageLog messages = new MessageLog();
     /** The update check, once this run (DIAG-05). */
     private final UpdateCoordinator updates;
+    /**
+     * Set as the window closes: its settings may still change after (an update check that answers
+     * late writes when it asked), and a closed window no longer sets the app's keys.
+     */
+    private boolean closed;
     /** Along the bottom, under the strip when that is there too (WIN-01). */
     private final StatusBar statusBar;
     /** The strip, when it runs along the bottom, then the status bar. */
@@ -318,6 +338,7 @@ public final class ViewerWindow {
             quit();
         });
         stage.setOnHidden(e -> {
+            closed = true;
             slideshow.stop();
             rememberPlace();
             release();
@@ -477,6 +498,7 @@ public final class ViewerWindow {
 
     /** Follows the settings' keys: the keymap, the user's, the palette's; what shows them reads them again. */
     private void followKeys() {
+        if (closed) return;
         if (!Keybindings.use(settings.keymap(), settings.keys(), settings.paletteKeys())) return;
         palette.refreshKeys();
         BookmarksWindow marks = bookmarksWindow;
@@ -580,8 +602,8 @@ public final class ViewerWindow {
     }
 
     /**
-     * The strip's own menu, for a right-click past its last image: closing it, where it stands, what
-     * it shows and the folder's order. A right-click on an image opens that image's menu ({@link #contextMenu}).
+     * The strip's own menu, for a right-click past its last image: closing it, and where it stands
+     * and what it shows. A right-click on an image opens that image's menu ({@link #contextMenu}).
      */
     private ContextMenu stripMenu() {
         MenuItem hide = AppMenus.commandRow(
@@ -596,9 +618,7 @@ public final class ViewerWindow {
                 new SeparatorMenuItem(),
                 item(Command.THUMBNAILS_AT_SIDE),
                 item(Command.THUMBNAIL_CAPTIONS),
-                item(Command.THUMBNAIL_NAMES),
-                new SeparatorMenuItem(),
-                sortMenu()));
+                item(Command.THUMBNAIL_NAMES)));
         Popups.closedByWindow(menu);
         return menu;
     }
@@ -1165,6 +1185,7 @@ public final class ViewerWindow {
             case MOVE_TO_TRASH -> moveToTrash();
             case UNDO_TRASH -> undoTrash();
             case COPY -> copy();
+            case PRINT -> print();
             case SHOW_IN_FOLDER -> showInFolder();
             case SORT_BY_NAME -> sort(settings.sorting().by(Sorting.By.NAME));
             case SORT_BY_DATE -> sort(settings.sorting().by(Sorting.By.DATE));
@@ -1771,6 +1792,44 @@ public final class ViewerWindow {
         });
     }
 
+    /**
+     * Prints the image showing as it stands on screen, upright by the file's orientation and the
+     * user's turns, through the desktop's own print dialog. Shrinking and turning a large photo takes
+     * a moment, so they run off the FX thread; the dialog runs on it.
+     */
+    private void print() {
+        Image image = shownImage;
+        Path file = folder.current();
+        if (image == null || file == null) {
+            say(tr("viewer.stillLoading"));
+            return;
+        }
+        Orientation orientation = shownOrientation;
+        int turns = viewport.turns();
+        Thread.ofVirtual().name("print").start(() -> {
+            try {
+                Raster upright = Edit.upright(Editor.raster(Shrink.toFit(image, PrintLayout.LONGEST_SIDE)), orientation)
+                        .turned(turns);
+                Platform.runLater(() -> print(upright, file));
+            } catch (RuntimeException | OutOfMemoryError e) {
+                Platform.runLater(() ->
+                        say(tr("viewer.couldNotPrint", fileName(file), e.getMessage()), MessageLog.Severity.ERROR));
+            }
+        });
+    }
+
+    private void print(Raster upright, Path file) {
+        try {
+            switch (printer.print(upright, fileName(file), stage)) {
+                case SENT -> say(tr("viewer.printed", fileName(file)));
+                case CANCELLED -> {}
+                case NO_PRINTER -> say(tr("viewer.noPrinter"), MessageLog.Severity.WARNING);
+            }
+        } catch (IOException | RuntimeException e) {
+            say(tr("viewer.couldNotPrint", fileName(file), e.getMessage()), MessageLog.Severity.ERROR);
+        }
+    }
+
     private void putOnClipboard(Image image, Path file) {
         try {
             putOnClipboard(image, file.toFile());
@@ -2123,28 +2182,45 @@ public final class ViewerWindow {
     }
 
     /**
-     * The image's menu (MENU-05): what can be done to the image shown, nothing more. Opening files,
-     * the strip, the order and the window's modes are the menu bar's, the palette's and the strip's.
+     * The image's right-click menu: what acts on the image at the top, its families (bookmarks, the
+     * order, the thumbnails) one submenu each. Open and Open Folder only in an empty window, where
+     * there is no image to act on; the header's menu and their keys reach them always. The window's
+     * modes, Full Screen and Slideshow, are the View and Go menus' and the palette's (MENU-05).
      */
     private ContextMenu contextMenu() {
-        ContextMenu menu = AppMenus.aligned(new ContextMenu(
-                item(Command.PALETTE),
-                new SeparatorMenuItem(),
-                item(Command.COPY),
-                item(Command.SHOW_IN_FOLDER),
-                new SeparatorMenuItem(),
-                item(Command.FIT),
-                item(Command.ACTUAL_SIZE),
-                item(Command.ROTATE_CLOCKWISE),
-                item(Command.ROTATE_COUNTERCLOCKWISE),
-                new SeparatorMenuItem(),
-                item(Command.BOOKMARK),
-                item(Command.NOTE),
-                new SeparatorMenuItem(),
-                item(Command.RENAME),
-                item(Command.MOVE_TO_TRASH),
-                new SeparatorMenuItem(),
-                item(Command.INFO)));
+        ContextMenu menu = AppMenus.aligned(new ContextMenu(item(Command.PALETTE), new SeparatorMenuItem()));
+        if (folder.current() == null) {
+            menu.getItems().addAll(item(Command.OPEN), item(Command.OPEN_FOLDER), new SeparatorMenuItem());
+        }
+        menu.getItems()
+                .addAll(
+                        item(Command.FIT),
+                        item(Command.ACTUAL_SIZE),
+                        item(Command.ROTATE_CLOCKWISE),
+                        item(Command.ROTATE_COUNTERCLOCKWISE),
+                        new SeparatorMenuItem(),
+                        item(Command.COPY),
+                        item(Command.SHOW_IN_FOLDER),
+                        item(Command.RENAME),
+                        item(Command.MOVE_TO_TRASH),
+                        new SeparatorMenuItem(),
+                        item(Command.BOOKMARK),
+                        AppMenus.submenuRow(
+                                tr("menu.bookmarks"),
+                                Icons.of(Icons.BOOKMARKS),
+                                List.of(item(Command.NOTE), item(Command.GO_TO_BOOKMARK), item(Command.BOOKMARKS))),
+                        new SeparatorMenuItem(),
+                        sortMenu(),
+                        AppMenus.submenuRow(
+                                tr("viewer.thumbnailsMenu"),
+                                Icons.of(Icons.STRIP),
+                                List.of(
+                                        item(Command.THUMBNAILS),
+                                        new SeparatorMenuItem(),
+                                        item(Command.THUMBNAILS_AT_SIDE),
+                                        item(Command.THUMBNAIL_CAPTIONS),
+                                        item(Command.THUMBNAIL_NAMES))),
+                        item(Command.INFO));
         Popups.closedByWindow(menu);
         return menu;
     }
