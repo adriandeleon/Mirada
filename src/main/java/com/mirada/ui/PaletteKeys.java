@@ -201,6 +201,24 @@ final class PaletteKeys {
 
     // ---------------------------------------------------------------- legend
 
+    /** The chords the palette's help key may be, in order (PAL-08, Pauta 6.2.0). */
+    static final List<String> HELP_CANDIDATES = List.of("C-h", "f1", "S-f1");
+
+    /**
+     * The palette's help key under {@code keys}: the first of {@link #HELP_CANDIDATES} that no command
+     * takes anywhere (the palette's own opening keys included) and the open palette does not move or
+     * edit by, or null when the keymap leaves none free. Pure.
+     */
+    static @Nullable String helpChord(Keybindings keys) {
+        for (String candidate : HELP_CANDIDATES) {
+            boolean bound = false;
+            for (Command.Context context : Command.Context.values())
+                bound |= keys.commandFor(context, candidate) != null;
+            if (!bound && !PaletteChords.keptByPalette(candidate, keys)) return candidate;
+        }
+        return null;
+    }
+
     /**
      * One legend entry: the keys that trigger it, then what they do ("↵ run"), or null when there are none (the entry is then left out of the legend).
      */
