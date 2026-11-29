@@ -68,7 +68,7 @@ class SettingsCommandsTest {
             assertTrue(settings.startWithInfo());
             assertEquals("The properties will open at start", window.lastSaid());
             window.run(Command.PROPERTIES_AT_START);
-            assertEquals("The properties will stay closed at start", window.lastSaid());
+            assertEquals("The properties will open at start as you left them", window.lastSaid());
             boolean daily = settings.checkForUpdates();
             window.run(Command.CHECK_DAILY);
             assertEquals(!daily, settings.checkForUpdates());

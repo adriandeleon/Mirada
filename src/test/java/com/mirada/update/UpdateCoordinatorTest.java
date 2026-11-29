@@ -86,7 +86,7 @@ class UpdateCoordinatorTest {
         assertFalse(updates.scheduleStartupCheck(), "a second window, or a second call, asks nothing");
         timePasses();
         assertEquals(1, asked.get());
-        assertEquals(NOW, settings.lastUpdateCheck());
+        assertEquals(NOW, settings.session().lastUpdateCheck());
     }
 
     @Test
@@ -114,9 +114,9 @@ class UpdateCoordinatorTest {
 
     @Test
     void notWhenADayHasNotPassed() {
-        settings.setLastUpdateCheck(NOW - 60_000);
+        settings.session().setLastUpdateCheck(NOW - 60_000);
         assertFalse(coordinator().scheduleStartupCheck());
-        settings.setLastUpdateCheck(NOW - UpdateCheck.INTERVAL_MS);
+        settings.session().setLastUpdateCheck(NOW - UpdateCheck.INTERVAL_MS);
         assertTrue(coordinator().scheduleStartupCheck());
     }
 
