@@ -23,7 +23,7 @@
              About and the version text, through build-info.properties. The README's badge and
              "Built to" line and AGENTS.md name the same number (EditionTest checks). Moving to a
              newer edition is its own change: meet its new MUSTs, then change all of them together. -->
-        <pauta.version>6.1.0</pauta.version>
+        <pauta.version>6.2.0</pauta.version>
         <!-- The dist profile sets it: PautaConformanceTest then fails on an exception that is not
              this repository's (PAUTA-16), where the everyday build only lists it. -->
         <pauta.release>false</pauta.release>

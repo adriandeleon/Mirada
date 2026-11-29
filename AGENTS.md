@@ -6,16 +6,16 @@ code with it, but nothing is extracted yet.
 
 ## Pauta
 
-Mirada is built to [Pauta (the adl desktop apps guidelines)](https://pauta-project.dev/), edition [6.1.0](https://pauta-project.dev/6.1.0/), at Core conformance.
-Its rules: https://pauta-project.dev/6.1.0/llms.txt (every rule in one file:
-https://pauta-project.dev/6.1.0/llms-full.txt). Where Mirada stands against each rule:
+Mirada is built to [Pauta (the adl desktop apps guidelines)](https://pauta-project.dev/), edition [6.2.0](https://pauta-project.dev/6.2.0/), at Core conformance.
+Its rules: https://pauta-project.dev/6.2.0/llms.txt (every rule in one file:
+https://pauta-project.dev/6.2.0/llms-full.txt). Where Mirada stands against each rule:
 [docs/pauta-audit.md](docs/pauta-audit.md), written by the `pauta-audit` skill
 ([`.claude/skills/pauta-audit/`](.claude/skills/pauta-audit/SKILL.md)); `/pauta-audit KBD` audits one
 prefix. Regenerate it, never edit it by hand.
 
 - Before building a feature, read the rules on its page and copy from the code each rule's
   Reference names (Editora, `../Editora`, and the app template, `../javafx-app-template`).
-- Cite a rule by its ID and edition: "KBD-07 (Pauta 6.1.0)".
+- Cite a rule by its ID and edition: "KBD-07 (Pauta 6.2.0)".
 - Read the numbered edition, never `latest/`. About and the version text read the number from the
   pom through `AppInfo`.
 

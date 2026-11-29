@@ -1063,6 +1063,82 @@ class ViewerWindowTest {
         }
     }
 
+    /**
+     * MENU-05 and MENU-09: the editor has a right-click menu of its own commands, which a right-click,
+     * the Menu key and Shift+F10 open, and a right press never moves the crop box.
+     */
+    @Test
+    void theEditorHasARightClickMenuOfItsCommands() throws Exception {
+        try (WindowFixture window = open("a.png")) {
+            window.run(Command.EDIT);
+            Editor editor = window.field("editor");
+            CropView crop = FxTestSupport.field(editor, "crop");
+            com.mirada.edit.CropBox before = call(crop::box);
+            fx(() -> {
+                javafx.geometry.Bounds b = crop.localToScreen(crop.getBoundsInLocal());
+                crop.fireEvent(new MouseEvent(
+                        MouseEvent.MOUSE_PRESSED,
+                        b.getWidth() / 2,
+                        b.getHeight() / 2,
+                        b.getCenterX(),
+                        b.getCenterY(),
+                        javafx.scene.input.MouseButton.SECONDARY,
+                        1,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        true,
+                        false,
+                        true,
+                        false,
+                        null));
+                crop.fireEvent(new javafx.scene.input.ContextMenuEvent(
+                        javafx.scene.input.ContextMenuEvent.CONTEXT_MENU_REQUESTED,
+                        b.getWidth() / 2,
+                        b.getHeight() / 2,
+                        b.getCenterX(),
+                        b.getCenterY(),
+                        false,
+                        null));
+            });
+            ContextMenu menu = call(() -> showingMenus().getFirst());
+            List<Object> commands = call(() -> menu.getItems().stream()
+                    .map(MenuItem::getUserData)
+                    .filter(Objects::nonNull)
+                    .toList());
+            assertTrue(commands.contains(Command.EDITOR_ROTATE_LEFT), commands.toString());
+            assertTrue(commands.contains(Command.EDITOR_SAVE), commands.toString());
+            assertTrue(commands.contains(Command.EDITOR_CANCEL), commands.toString());
+            assertTrue(
+                    commands.stream()
+                            .allMatch(c -> c == Command.PALETTE || ((Command) c).context() == Command.Context.EDITOR),
+                    commands.toString());
+            assertEquals(before, call(crop::box), "a right press moves nothing");
+            fx(menu::hide);
+            for (boolean shift : List.of(false, true)) {
+                KeyCode code = shift ? KeyCode.F10 : KeyCode.CONTEXT_MENU;
+                fx(() -> javafx.event.Event.fireEvent(
+                        crop.getScene().getRoot(),
+                        new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, false, false, false)));
+                List<ContextMenu> shown = call(ViewerWindowTest::showingMenus);
+                assertEquals(1, shown.size(), code.toString());
+                assertSame(crop, call(() -> shown.getFirst().getOwnerNode()), code.toString());
+                fx(() -> shown.getFirst().hide());
+            }
+            assertTrue(call(editor::isShowing), "the menu keys leave the editor open");
+        }
+    }
+
+    private static List<ContextMenu> showingMenus() {
+        return Window.getWindows().stream()
+                .filter(w -> w instanceof ContextMenu m && m.isShowing())
+                .map(w -> (ContextMenu) w)
+                .toList();
+    }
+
     @Test
     void aSaveThatFailsSaysWhyAndKeepsTheEditorOpen() throws Exception {
         try (WindowFixture window = open("a.png")) {

@@ -131,6 +131,22 @@ class MessagesTest {
         }
     }
 
+    /**
+     * INTL-13: a modifier is never translated, so no catalog writes German's, French's, Spanish's or
+     * Italian's name for one, with a chord or without.
+     */
+    @Test
+    void noValueTranslatesAModifier() {
+        Pattern translated = Pattern.compile("(?U)\\b(Strg|Umschalt|Maj|Mayús|Maiusc)\\b");
+        for (String language : ALL) {
+            Properties catalog = catalog(language);
+            for (String key : catalog.stringPropertyNames()) {
+                String value = catalog.getProperty(key);
+                assertFalse(translated.matcher(value).find(), name(language) + " " + key + ": " + value);
+            }
+        }
+    }
+
     /** INTL-08: no value is empty, in any catalog. */
     @Test
     void noValueIsEmpty() {

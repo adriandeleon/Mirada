@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import javafx.scene.Cursor;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Line;
@@ -130,6 +131,11 @@ final class CropView extends Region {
     }
 
     private void onPressed(MouseEvent e) {
+        // Only the primary button moves the box: a right-click opens the editor's menu (MENU-05).
+        if (e.getButton() != MouseButton.PRIMARY) {
+            dragging = null;
+            return;
+        }
         dragging = handleAt(e.getX(), e.getY());
         before = box;
         lastX = e.getX();
