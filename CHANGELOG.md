@@ -19,6 +19,11 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
   and, for a row that is not OK, what to do and a link. **Copy as text** (also **Copy Doctor Report**
   in the palette) puts it all on the clipboard for a bug report.
 
+- **F6 moves between the image and the panels.** Next Region and Previous Region (F6 and
+  Shift+F6, or Alt+Page Down and Alt+Page Up) take the focus to the thumbnail strip and the
+  properties sidebar while they are open, and ring the one it is in, so a screen reader can say
+  where you are. The keys still act on the image wherever the focus is.
+
 - **The panels and the zoom come back.** The thumbnails and the properties sidebar open at the
   next start as you left them, and the last image you left zoomed in comes back at the same zoom,
   on the same detail, when you open it again. The two "at start" settings still open their panel
@@ -26,6 +31,9 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Changed
 
+- **Mirada wears Caret & Ink by default.** Follow the System, the default theme, now shows
+  Editora's Caret & Ink pair (its teal accent and its grounds), light or dark as the system is.
+  Mirada's earlier look is still there as Light and Dark in Settings › Appearance.
 - **Where Mirada was is kept apart from your settings.** The window's place, the open panels, the
   recent folders and the last zoom are in `session.properties`, beside `settings.properties`, which
   now holds only your preferences. Your existing window place and recent folders move over on the

@@ -1089,3 +1089,12 @@
 .password-field:focus-visible {
     -fx-background-insets: 0, 2px;
 }
+
+/* ACC-06: the region Next Region or Previous Region moved the focus to, ringed in the accent until
+   the focus leaves it. A click that focuses a region draws none (ViewerWindow.moveFocus). */
+.image-viewport:region-focus,
+.thumbnail-strip:region-focus,
+.info-panel:region-focus {
+    -fx-border-color: -focus-ring;
+    -fx-border-width: 2px;
+}

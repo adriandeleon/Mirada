@@ -76,6 +76,9 @@ enum Command {
     THUMBNAILS_AT_SIDE("view.thumbnailsAtSide", "vertical column filmstrip strip left layout"),
     THUMBNAIL_NAMES("view.thumbnailNames", "names list text filmstrip strip filenames"),
     THUMBNAIL_CAPTIONS("view.thumbnailCaptions", "captions labels titles filmstrip strip filenames"),
+    /** The focus to the next region of the window: the image, the thumbnails, the properties (ACC-06). */
+    NEXT_REGION("view.nextRegion", "focus pane panel sidebar strip cycle move keyboard screen reader"),
+    PREVIOUS_REGION("view.previousRegion", "focus pane panel sidebar strip cycle move keyboard screen reader"),
     /**
      * Stops the slideshow or leaves full screen; with nothing to leave it does nothing, on every OS
      * (OS-04): a stray press never loses the user's place.
@@ -407,8 +410,15 @@ enum Command {
                     GO_TO_BOOKMARK,
                     BOOKMARKS -> tr("group.bookmarks");
             case SORT_BY_NAME, SORT_BY_DATE, SORT_BY_SIZE, REVERSE_ORDER -> tr("group.order");
-            case INFO, ALL_METADATA, THUMBNAILS, THUMBNAILS_AT_SIDE, THUMBNAIL_NAMES, THUMBNAIL_CAPTIONS, STATUS_BAR ->
-                tr("group.panels");
+            case INFO,
+                    ALL_METADATA,
+                    THUMBNAILS,
+                    THUMBNAILS_AT_SIDE,
+                    THUMBNAIL_NAMES,
+                    THUMBNAIL_CAPTIONS,
+                    STATUS_BAR,
+                    NEXT_REGION,
+                    PREVIOUS_REGION -> tr("group.panels");
             case MESSAGE_LOG,
                     COPY_MESSAGES,
                     CLEAR_MESSAGES,

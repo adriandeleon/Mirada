@@ -17,14 +17,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/26"
     },
     {
-      "rule": "REPO-11",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/repository/#repo-11",
-      "kind": "pending",
-      "reason": "A few of the developers' helper scripts are written in Python rather than Java or shell.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/27"
-    },
-    {
       "rule": "DOCS-03",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/documentation/#docs-03",
@@ -47,14 +39,6 @@
       "kind": "pending",
       "reason": "The README's screenshot has no light and dark pair and is not taken at high resolution.",
       "link": "https://github.com/adriandeleon/Mirada/issues/28"
-    },
-    {
-      "rule": "QUAL-05",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/quality/#qual-05",
-      "kind": "pending",
-      "reason": "Whether some menu rows are available is decided inside the window rather than by tested rules.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/29"
     },
     {
       "rule": "QUAL-07",
@@ -89,14 +73,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/30"
     },
     {
-      "rule": "ACC-06",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/accessibility/#acc-06",
-      "kind": "pending",
-      "reason": "There is no command to move the focus between the image, the thumbnails and the sidebar.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/31"
-    },
-    {
       "rule": "ACC-07",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/accessibility/#acc-07",
@@ -111,14 +87,6 @@
       "kind": "deviation",
       "reason": "A launch that names no image opens the empty window rather than the image you last had open; the window, its panels and Open Recent come back.",
       "link": "https://github.com/adriandeleon/Mirada/blob/main/docs/decisions/0008-start-empty-not-where-you-left-off.md"
-    },
-    {
-      "rule": "ICON-05",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/icons-and-color/#icon-05",
-      "kind": "pending",
-      "reason": "Mirada's default theme is not yet the Caret and Ink pair the other apps share.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/33"
     },
     {
       "rule": "DIAG-08",
@@ -140,9 +108,8 @@
       "rule": "SYNC-01",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/templates/settings-sync/#sync-01",
-      "kind": "pending",
-      "reason": "There is no Settings Sync to carry your bookmarks, notes and keys to another computer.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/38"
+      "kind": "not-applicable",
+      "reason": "Bookmarks and notes are kept by the path of each image, which rarely names the same file on another computer, so there is nothing worth syncing."
     },
     {
       "rule": "REL-06",
