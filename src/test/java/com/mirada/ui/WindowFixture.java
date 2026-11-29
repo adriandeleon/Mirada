@@ -16,7 +16,6 @@ import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 
 import javafx.application.Platform;
-import javafx.collections.ListChangeListener;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -174,57 +173,33 @@ final class WindowFixture implements AutoCloseable {
     /**
      * Answers the next dialog to show (a confirmation, Rename, a note) as the user would: {@code how}
      * acts on its pane, on the FX thread, while the code that showed it waits in showAndWait. Called
-     * before the command that shows it, as that command does not return until it is answered. A
-     * listener on the windows hears the dialog join them as it shows, and {@code how} runs next on
-     * the FX thread, inside showAndWait's loop; the thread returned ends once it has, or after 20
-     * seconds unanswered, and throws what {@code how} threw.
+     * before the command that shows it, as that command does not return until it is answered. The
+     * first dialog showing at a pulse is answered there, inside showAndWait's loop; the thread
+     * returned ends once it has, or after 20 seconds unanswered, and throws what {@code how} threw.
      */
     static Thread answerNextDialog(Consumer<DialogPane> how) {
         CompletableFuture<@Nullable Void> answered = new CompletableFuture<>();
-        // Set by the first dialog to show, so a second window showing at once is not answered too.
-        java.util.concurrent.atomic.AtomicBoolean claimed = new java.util.concurrent.atomic.AtomicBoolean();
-        Runnable[] answer = new Runnable[1];
-        ListChangeListener<Window> watch = new ListChangeListener<>() {
+        // Looked for on every pulse, which go on inside a dialog's own event loop (showAndWait):
+        // the first dialog showing is answered, as the old poll did, but on the frame clock rather
+        // than a sleep. A window joins the window list before it shows, so a list listener can pass
+        // a dialog over (QUAL-07).
+        javafx.animation.AnimationTimer[] timer = new javafx.animation.AnimationTimer[1];
+        timer[0] = new javafx.animation.AnimationTimer() {
             @Override
-            public void onChanged(Change<? extends Window> change) {
-                while (change.next()) {
-                    for (Window window : change.getAddedSubList()) {
-                        // A window joins the list before it shows, and only a showing one is a
-                        // dialog to answer (dialogOf): look again once it has shown, when its
-                        // field has the focus too.
-                        ListChangeListener<Window> self = this;
-                        Runnable check = () -> {
-                            if (answered.isDone() || dialogOf(window) == null || !claimed.compareAndSet(false, true))
-                                return;
-                            Window.getWindows().removeListener(self);
-                            Platform.runLater(answer[0]);
-                        };
-                        if (window.isShowing()) check.run();
-                        else window.addEventHandler(javafx.stage.WindowEvent.WINDOW_SHOWN, e -> check.run());
-                    }
+            public void handle(long now) {
+                DialogPane pane = showingDialog();
+                if (pane == null) return;
+                stop();
+                try {
+                    how.accept(pane);
+                    answered.complete(null);
+                } catch (Throwable t) {
+                    answered.completeExceptionally(t);
                 }
             }
         };
-        answer[0] = () -> {
-            DialogPane pane = showingDialog();
-            if (pane == null) {
-                // Closed before it was answered: wait for the next.
-                claimed.set(false);
-                Window.getWindows().addListener(watch);
-                return;
-            }
-            try {
-                how.accept(pane);
-                answered.complete(null);
-            } catch (Throwable t) {
-                answered.completeExceptionally(t);
-            }
-        };
         try {
-            fx(() -> {
-                if (showingDialog() != null) Platform.runLater(answer[0]);
-                else Window.getWindows().addListener(watch);
-            });
+            fx(timer[0]::start);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
@@ -233,7 +208,7 @@ final class WindowFixture implements AutoCloseable {
                     try {
                         answered.get(20, TimeUnit.SECONDS);
                     } catch (TimeoutException e) {
-                        Platform.runLater(() -> Window.getWindows().removeListener(watch));
+                        Platform.runLater(timer[0]::stop);
                     } catch (Exception e) {
                         throw new IllegalStateException(e);
                     }
