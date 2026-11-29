@@ -130,7 +130,13 @@ scripts/headless-run.sh photo.jpg -- 'key C-S-p' 'type rot' 'shot /tmp/palette.p
 The steps are listed in `src/test/java/com/mirada/ui/HeadlessDriver.java`. A step that fails (a key
 name it does not know, such as `Return` for `Enter`) is named on stderr and the run exits 1: Mirada's
 Debug Log takes uncaught exceptions, so the driver says it itself. Mirada's own options go before the
-file (`scripts/headless-run.sh --new-instance photo.jpg -- …`).
+file (`scripts/headless-run.sh --new-instance photo.jpg -- …`). `shot FILE 2` draws the window at 2×,
+as a HiDPI screen would.
+
+**The README's picture is retaken, not edited** (DOCS-18): after a change to how the window looks,
+`scripts/readme-shots.sh <folder>` draws it at 2× in Caret & Ink light and dark, into
+`docs/screenshot-light.png` and `docs/screenshot-dark.png`. The folder holds the website's drawn
+sample photos (`python3 -I ../mirada-website/scripts/gen-sample-photos.py <folder>`).
 
 - **Agents look at the UI headless, never on the desktop.** Someone works at this machine, and a
   Mirada window popping up takes their focus. `scripts/headless-run.sh` runs the app on JavaFX's

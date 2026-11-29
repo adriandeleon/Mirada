@@ -46,7 +46,7 @@ import org.jspecify.annotations.Nullable;
  *   click X Y          left-click there; rclick X Y right-clicks, dclick X Y double-clicks
  *   wheel N            turn the wheel N notches (negative is up)
  *   size W H           resize the main window (the headless screen is 1000x1000; it starts 1000x760)
- *   shot FILE          save the main window, popups over it included, as a PNG
+ *   shot FILE [SCALE]  save the main window, popups over it included, as a PNG; SCALE 2 draws it at 2×
  *   windows            print every showing window and its bounds
  * </pre>
  *
@@ -116,7 +116,21 @@ public final class HeadlessDriver {
                     String[] wh = rest.split("\\s+");
                     fit(stage(), Double.parseDouble(wh[0]), Double.parseDouble(wh[1]));
                 });
-            case "shot" -> write(call(HeadlessDriver::shot), Path.of(rest));
+            case "shot" -> {
+                // "shot <file> [scale]": 2 draws the window at twice its size, as a HiDPI screen
+                // would (DOCS-18), for the README's and the website's pictures.
+                String[] parts = rest.trim().split("\\s+");
+                double scale = 1;
+                String file = rest.trim();
+                if (parts.length > 1 && parts[parts.length - 1].matches("[0-9]+(\\.[0-9]+)?")) {
+                    scale = Double.parseDouble(parts[parts.length - 1]);
+                    file = rest.trim()
+                            .substring(0, rest.trim().lastIndexOf(' '))
+                            .trim();
+                }
+                double at = scale;
+                write(call(() -> shot(at)), Path.of(file));
+            }
             case "windows" ->
                 fx(() -> {
                     for (Window w : Window.getWindows()) {
@@ -202,15 +216,21 @@ public final class HeadlessDriver {
      * opened. Not the robot's capture: the headless screen is one buffer every window draws into as
      * it repaints, so the main window's next frame paints over an open menu.
      */
-    private static BufferedImage shot() {
+    private static BufferedImage shot(double scale) {
         Stage stage = stage();
-        BufferedImage out =
-                new BufferedImage((int) stage.getWidth(), (int) stage.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        BufferedImage out = new BufferedImage(
+                (int) Math.round(stage.getWidth() * scale),
+                (int) Math.round(stage.getHeight() * scale),
+                BufferedImage.TYPE_INT_ARGB);
+        javafx.scene.SnapshotParameters drawn = new javafx.scene.SnapshotParameters();
+        drawn.setTransform(javafx.scene.transform.Transform.scale(scale, scale));
         Graphics2D g = out.createGraphics();
         for (Window window : List.copyOf(Window.getWindows())) {
             Scene scene = window.getScene();
             if (!window.isShowing() || scene == null) continue;
-            WritableImage image = scene.snapshot(null);
+            // The root drawn at the scale, which a scene's own snapshot cannot take.
+            WritableImage image =
+                    scale == 1 ? scene.snapshot(null) : scene.getRoot().snapshot(drawn, null);
             int w = (int) image.getWidth();
             int h = (int) image.getHeight();
             BufferedImage layer = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
@@ -218,14 +238,16 @@ public final class HeadlessDriver {
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) layer.setRGB(x, y, pixels.getArgb(x, y));
             g.drawImage(
                     layer,
-                    (int) Math.round(window.getX()
-                            + scene.getX()
-                            - stage.getX()
-                            - stage.getScene().getX()),
-                    (int) Math.round(window.getY()
-                            + scene.getY()
-                            - stage.getY()
-                            - stage.getScene().getY()),
+                    (int) Math.round((window.getX()
+                                    + scene.getX()
+                                    - stage.getX()
+                                    - stage.getScene().getX())
+                            * scale),
+                    (int) Math.round((window.getY()
+                                    + scene.getY()
+                                    - stage.getY()
+                                    - stage.getScene().getY())
+                            * scale),
                     null);
         }
         g.dispose();
