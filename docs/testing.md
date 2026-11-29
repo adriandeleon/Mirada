@@ -73,7 +73,7 @@ table and the pom disagree, so change both together.
 - **Rules**, each a static method with its own plain test ([conventions.md](conventions.md#conventions)):
   `ZoomTest`, `NaturalOrderTest`, `FolderImagesTest`, `SortingTest`, `RenamingTest`,
   `BookmarkListTest`, `ScrollingTest`, `CommandTest`, the palette's `FuzzyMatchTest`,
-  `PaletteKeysTest` and `KeyChordTest`.
+  `PaletteKeysTest`, `KeyChordTest` and the Doctor's `DoctorTest`.
 - **Guards** that fail when a project rule is broken: `NullMarkedPackagesTest` (every package
   `@NullMarked`), `CommandTest.everyShownChordRunsItsCommand`, `EditionTest` (the README, AGENTS.md
   and the pom name the same Pauta edition), `ImageFormatsTest.everyImageIoExtensionHasAReader`.

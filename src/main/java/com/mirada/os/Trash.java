@@ -108,7 +108,12 @@ public final class Trash {
     // ---- Linux ----
 
     private static Trashed freedesktop(Path file) throws IOException {
-        return freedesktop(file, homeTrash(System.getenv("XDG_DATA_HOME"), System.getProperty("user.home", ".")));
+        return freedesktop(file, homeTrash());
+    }
+
+    /** Linux's home trash, where a file on the home drive goes: what the Doctor checks (DIAG-07). */
+    public static Path homeTrash() {
+        return homeTrash(System.getenv("XDG_DATA_HOME"), System.getProperty("user.home", "."));
     }
 
     static Trashed freedesktop(Path file, Path trash) throws IOException {

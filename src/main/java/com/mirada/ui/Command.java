@@ -123,6 +123,10 @@ enum Command {
     DEBUG_LOG_MATCH_CASE("log.findMatchCase", "search case sensitive capitals uppercase diagnostics logging"),
     /** The Debug Log's Refresh button (KBD-01): what is logged now. */
     DEBUG_LOG_REFRESH("log.refresh", "reload update diagnostics logging"),
+    /** Help → Doctor (DIAG-07): the codecs, the config folder, the trash and printing, each checked. */
+    DOCTOR("help.doctor", "diagnostics check environment codecs libraries health troubleshoot problems setup"),
+    /** The Doctor's Copy as text, which needs no window: the checks, run again, as text. */
+    COPY_DOCTOR("help.copyDoctor", "diagnostics clipboard environment codecs check"),
     REPORT_PROBLEM("help.reportProblem", "bug issue feedback support crash help"),
     CHECK_FOR_UPDATES("help.checkForUpdates", "update version release new upgrade"),
     OPEN_RELEASE("help.openRelease", "update download upgrade version"),
@@ -416,6 +420,8 @@ enum Command {
                     DEBUG_LOG_FIND_PREVIOUS,
                     DEBUG_LOG_MATCH_CASE,
                     DEBUG_LOG_REFRESH,
+                    DOCTOR,
+                    COPY_DOCTOR,
                     REPORT_PROBLEM,
                     CHECK_FOR_UPDATES,
                     OPEN_RELEASE,

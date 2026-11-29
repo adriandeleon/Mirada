@@ -13,6 +13,11 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 - **The editor has a right-click menu.** A right-click on the picture you are cropping, the Menu
   key or Shift+F10 opens the editor's tools (turn, flip, the next shape, Undo, Redo, Reset), then
   Save and Cancel. A right-click no longer drags the crop box.
+- **Help → Doctor checks what Mirada needs from your system.** One row each for the image codecs
+  (libjpeg-turbo, libwebp, libheif, libjxl: loaded or not, bundled or the system's, and which
+  version), the config folder, the trash, Linux's print dialog and the Java runtime, with a status
+  and, for a row that is not OK, what to do and a link. **Copy as text** (also **Copy Doctor Report**
+  in the palette) puts it all on the clipboard for a bug report.
 
 ### Changed
 
