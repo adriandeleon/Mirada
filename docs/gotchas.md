@@ -581,8 +581,11 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
   icons); a Cmd key reaches `Keybindings.commandFor` like any other. Items grey, and their titles are
   written again, only while their menu is open (`onShowing`, by `Command.unavailable`). JavaFX gives no way into the application menu (Hide, Quit), so `MacAppMenu`
   gets it from `com.sun.glass.ui.mac.MacApplication.getAppleMenu`, by reflection, since that
-  package exists only in macOS's JavaFX: macOS's launchers pass `--add-exports
+  package exists only in macOS's JavaFX. `MacApplication` is package-private, so even its public
+  method throws `IllegalAccessException` until `setAccessible(true)`, on the JVM and in the native
+  image alike; until 0.5.0 it was only exported, and About and Settings never reached the menu
+  (issue #6). macOS's launchers pass `--add-opens
   javafx.graphics/com.sun.glass.ui.mac=com.mirada` (the pom's `glass.mac.option`, a harmless `-D`
-  elsewhere, as the export would warn; `dev-run.sh` and `aot-train.sh` add it on Darwin, and the
+  elsewhere, as the open would warn; `dev-run.sh` and `aot-train.sh` add it on Darwin, and the
   AOT cache needs training and launch to agree), and the native image has the method in its
-  reflection metadata, added by hand. Untested on a Mac.
+  reflection metadata, added by hand. Checked on a Mac (macOS 27, arm64, the native image).

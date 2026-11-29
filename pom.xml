@@ -597,7 +597,7 @@
             <activation><os><family>mac</family></os></activation>
             <properties>
                 <prism.pipeline>mtl,es2,sw</prism.pipeline>
-                <glass.mac.option>--add-exports=javafx.graphics/com.sun.glass.ui.mac=com.mirada</glass.mac.option>
+                <glass.mac.option>--add-opens=javafx.graphics/com.sun.glass.ui.mac=com.mirada</glass.mac.option>
                 <jpackage.imageName>Mirada.app</jpackage.imageName>
                 <jpackage.icon>${project.basedir}/branding/mirada.icns</jpackage.icon>
             </properties>
