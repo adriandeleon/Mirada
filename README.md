@@ -108,7 +108,7 @@ Options:
   --config-dir <dir>  keep settings and bookmarks in <dir> (default ~/.mirada)
   --dev               keep them in ~/.mirada-dev, apart from your own
   --new-instance      start a window of its own, even when Mirada is running
-  --no-session        open only what is named; Mirada restores no session, so
+  --no-session        open only what is named; Mirada reopens no images, so
                       this changes nothing, and is taken for scripts that pass it
   --report            write a redacted problem report in the current folder,
                       open a prefilled GitHub issue with it, and exit; for
@@ -123,14 +123,17 @@ MIRADA_CONFIG_DIR names the config folder too; --config-dir and --dev win over i
 
 ## Config folder
 
-Mirada keeps two plain files, meant to be readable and mendable by hand, in `~/.mirada` (your home
+Mirada keeps three plain files, meant to be readable and mendable by hand, in `~/.mirada` (your home
 folder's `.mirada`) on Linux, macOS and Windows alike. Mirada 0.x kept them in
 `~/Library/Application Support/Mirada` on macOS and `%APPDATA%\Mirada` on Windows; the first start
 that finds no `~/.mirada` moves that folder there, once.
 
-- `settings.properties` — the theme, the panels at start, the folder's order, the slideshow's pace,
-  the palette's keys, the window's place and the recent folders. Every value is checked as it is
-  read, so a bad edit cannot stop Mirada starting.
+- `settings.properties` — your preferences: the theme, the panels to open at every start, the
+  folder's order, the slideshow's pace, the palette's keys. Every value is checked as it is read, so
+  a bad edit cannot stop Mirada starting.
+- `session.properties` — where Mirada was: the window's place, which panels were open, the recent
+  folders and the zoom of the last image left zoomed in. Not exported with Export Configuration, as
+  it describes this computer.
 - `bookmarks.properties` — your bookmarks and notes, by path.
 - `instance.lock` and, while Mirada runs, `instance.sock`: how a second launch finds the running
   one and hands it its file. Neither holds anything to read.

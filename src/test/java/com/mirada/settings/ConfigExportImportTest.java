@@ -102,8 +102,8 @@ class ConfigExportImportTest {
         Settings settings = new Settings(here);
         settings.setTheme(Settings.ThemeChoice.DARK);
         settings.setKeymap("cua");
-        settings.setWindow(new Settings.WindowPlace(10, 20, 1234, 800, false));
-        settings.addRecent(dir);
+        settings.session().setWindow(new Session.WindowPlace(10, 20, 1234, 800, false));
+        settings.session().addRecent(dir);
         Files.writeString(here, Files.readString(here) + "keys.go.next=n\n");
         Bookmarks marks = new Bookmarks(Bookmarks.fileBeside(here));
         marks.toggle(dir.resolve("mine.jpg"), false);
@@ -132,8 +132,8 @@ class ConfigExportImportTest {
         settings.reload();
         marks.reload();
         assertEquals(Settings.ThemeChoice.LIGHT, settings.theme());
-        assertEquals(1234, settings.window().width(), "this computer's own state is never imported");
-        assertEquals(List.of(dir), settings.recent());
+        assertEquals(1234, settings.session().window().width(), "this computer's own state is never imported");
+        assertEquals(List.of(dir), settings.session().recent());
         assertEquals(
                 Path.of("/theirs.jpg").toAbsolutePath().normalize(),
                 marks.all().getFirst().path());
