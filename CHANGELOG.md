@@ -26,6 +26,9 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Changed
 
+- **Settings' on/off rows are switches.** Each takes the focus with Tab and flips with Space or
+  Enter, and a screen reader calls it a toggle and says whether it is on.
+
 - **Mirada wears Caret & Ink by default.** Follow the System, the default theme, now shows
   Editora's Caret & Ink pair (its teal accent and its grounds), light or dark as the system is.
   Mirada's earlier look is still there as Light and Dark in Settings › Appearance.

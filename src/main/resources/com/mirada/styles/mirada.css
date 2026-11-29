@@ -1023,6 +1023,7 @@
 .spinner:focus-visible,
 .check-box:focus-visible > .box,
 .radio-button:focus-visible > .radio,
+.toggle-switch:focus-visible > .thumb-area,
 .titled-pane:focus-visible > .title {
     -fx-border-color: -focus-ring;
     -fx-border-width: 2;
@@ -1035,7 +1036,8 @@
     -fx-border-radius: 6px;
 }
 
-.radio-button:focus-visible > .radio {
+.radio-button:focus-visible > .radio,
+.toggle-switch:focus-visible > .thumb-area {
     -fx-border-radius: 999px;
 }
 

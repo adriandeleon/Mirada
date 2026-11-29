@@ -9,7 +9,6 @@ import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
@@ -89,7 +88,7 @@ class SettingsWindowTest {
     }
 
     @Test
-    void everyCheckBoxWritesItsSetting() throws Exception {
+    void everySwitchWritesItsSetting() throws Exception {
         assertTrue(call(stage::isShowing));
         record Box(String title, java.util.function.BooleanSupplier setting) {}
         for (Box box : java.util.List.of(
@@ -101,14 +100,32 @@ class SettingsWindowTest {
                 new Box("Status bar", settings::statusBar),
                 new Box("Keep zoom when stepping", settings::keepZoom),
                 new Box("Check for updates", settings::checkForUpdates))) {
-            CheckBox check = control(box.title());
+            SettingSwitch check = control(box.title());
             boolean was = box.setting().getAsBoolean();
             assertEquals(was, call(check::isSelected), box.title() + " shows the setting");
-            fx(check::fire);
+            fx(() -> check.setSelected(!check.isSelected()));
             assertEquals(!was, box.setting().getAsBoolean(), box.title() + " writes the setting");
-            fx(check::fire);
+            fx(() -> check.setSelected(!check.isSelected()));
             assertEquals(was, box.setting().getAsBoolean());
         }
+    }
+
+    /** KBD-18: an on/off row is a switch the keyboard takes, Space and Enter flip, a toggle to a screen reader. */
+    @Test
+    void anOnOffRowIsASwitchTheKeyboardFlips() throws Exception {
+        SettingSwitch keepZoom = control("Keep zoom when stepping");
+        assertEquals(javafx.scene.AccessibleRole.TOGGLE_BUTTON, call(keepZoom::getAccessibleRole));
+        assertTrue(call(keepZoom::isFocusTraversable));
+        boolean was = settings.keepZoom();
+        // At the switch, as when it has the focus: its row's page need not be the one showing.
+        keyAt(keepZoom, KeyCode.SPACE);
+        assertEquals(!was, settings.keepZoom(), "Space flips it");
+        keyAt(keepZoom, KeyCode.ENTER);
+        assertEquals(was, settings.keepZoom(), "and Enter");
+        assertEquals(was, call(() -> keepZoom.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.SELECTED)));
+        assertTrue(SettingSwitch.isToggleKey(KeyCode.SPACE, false));
+        assertFalse(SettingSwitch.isToggleKey(KeyCode.SPACE, true), "a chord with Space is a command's");
+        assertFalse(SettingSwitch.isToggleKey(KeyCode.TAB, false));
     }
 
     @Test
@@ -128,8 +145,8 @@ class SettingsWindowTest {
         assertEquals("Date modified", sortBy.getConverter().toString(Sorting.By.DATE));
         assertEquals("Size", sortBy.getConverter().toString(Sorting.By.SIZE));
         assertEquals(Sorting.By.NAME, sortBy.getConverter().fromString("anything"));
-        CheckBox reversed = control("Reverse order");
-        fx(reversed::fire);
+        SettingSwitch reversed = control("Reverse order");
+        fx(() -> reversed.setSelected(true));
         assertTrue(settings.sorting().reversed());
 
         Spinner<Integer> hide = control("Hide controls after");
@@ -147,11 +164,12 @@ class SettingsWindowTest {
         assertEquals(
                 Sorting.By.SIZE,
                 call(() -> this.<ChoiceBox<Sorting.By>>control("Sort by").getValue()));
-        assertTrue(call(() -> this.<CheckBox>control("Reverse order").isSelected()));
+        assertTrue(call(() -> this.<SettingSwitch>control("Reverse order").isSelected()));
         fx(() -> settings.setKeepZoom(true));
-        assertTrue(call(() -> this.<CheckBox>control("Keep zoom when stepping").isSelected()));
+        assertTrue(call(
+                () -> this.<SettingSwitch>control("Keep zoom when stepping").isSelected()));
         fx(() -> settings.setStatusBar(false));
-        assertFalse(call(() -> this.<CheckBox>control("Status bar").isSelected()));
+        assertFalse(call(() -> this.<SettingSwitch>control("Status bar").isSelected()));
     }
 
     @Test
@@ -201,8 +219,8 @@ class SettingsWindowTest {
                 "Keep zoom when stepping",
                 "Check for updates",
                 "Reverse order")) {
-            CheckBox check = control(box);
-            fx(check::fire);
+            SettingSwitch check = control(box);
+            fx(() -> check.setSelected(!check.isSelected()));
         }
         fx(() -> this.<ChoiceBox<Sorting.By>>control("Sort by").setValue(Sorting.By.SIZE));
         fx(() -> this.<Spinner<Integer>>control("Hide controls after").increment(3));
@@ -215,11 +233,11 @@ class SettingsWindowTest {
         press(KeyCode.F2);
         assertEquals(keysBefore + " f2", settings.paletteKeys());
         // The menu bar in the title bar, where the OS leaves the choice to Mirada (WIN-03).
-        CheckBox menus = (CheckBox)
+        SettingSwitch menus = (SettingSwitch)
                 this.<HBox>control("Menu bar in the title bar").getChildren().getFirst();
         boolean menusChangeable = !call(menus::isDisabled);
         boolean menusBefore = settings.titleBarMenus();
-        if (menusChangeable) fx(menus::fire);
+        if (menusChangeable) fx(() -> menus.setSelected(!menus.isSelected()));
         assertEquals(menusChangeable != menusBefore, settings.titleBarMenus());
         // The choices that change what the window says and which keys it takes (QUAL-13).
         fx(() -> this.<ChoiceBox<String>>control("Language").setValue("es"));
@@ -263,11 +281,11 @@ class SettingsWindowTest {
                 call(() -> this.<ChoiceBox<Sorting.By>>control("Sort by").getValue()));
         assertEquals(
                 again.statusBar(),
-                call(() -> this.<CheckBox>control("Status bar").isSelected()));
+                call(() -> this.<SettingSwitch>control("Status bar").isSelected()));
         assertEquals(
                 again.slideshowSeconds(),
                 call(() -> this.<Spinner<Integer>>control("Slideshow speed").getValue()));
-        assertTrue(call(() -> this.<CheckBox>control("Reverse order").isSelected()));
+        assertTrue(call(() -> this.<SettingSwitch>control("Reverse order").isSelected()));
         assertEquals(
                 "es", call(() -> this.<ChoiceBox<String>>control("Language").getValue()));
         assertEquals(
@@ -277,7 +295,7 @@ class SettingsWindowTest {
                 call(() -> this.<Spinner<Integer>>control("Interface zoom").getValue()));
         assertEquals(
                 again.titleBarMenus(),
-                call(() -> ((CheckBox) this.<HBox>control("Menu bar in the title bar")
+                call(() -> ((SettingSwitch) this.<HBox>control("Menu bar in the title bar")
                                 .getChildren()
                                 .getFirst())
                         .isSelected()));
@@ -360,8 +378,12 @@ class SettingsWindowTest {
         assertEquals(
                 30, call(() -> this.<Spinner<Integer>>control("Slideshow speed").getValue()));
         fx(() -> settings.setStartWithInfo(true));
-        assertTrue(call(() -> this.<CheckBox>control("Properties at start").isSelected()));
+        assertTrue(call(() -> this.<SettingSwitch>control("Properties at start").isSelected()));
         fx(() -> settings.setTheme(Settings.ThemeChoice.SYSTEM));
+    }
+
+    private static void keyAt(Node target, KeyCode code) throws Exception {
+        fx(() -> Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false)));
     }
 
     private void press(KeyCode code) throws Exception {

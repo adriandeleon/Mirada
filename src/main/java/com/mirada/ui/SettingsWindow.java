@@ -114,11 +114,12 @@ final class SettingsWindow {
                 checkBox(settings.titleBarMenus(), settings::titleBarMenus, settings::setTitleBarMenus);
         // On every OS (OS-01), and disabled with the reason where the system keeps the menus itself.
         String menusReason = TitleBar.titleBarMenusUnavailable();
-        HBox titleBarMenusControl = new HBox(titleBarMenus);
+        SettingSwitch titleBarMenusSwitch = SettingSwitch.boundTo(titleBarMenus);
+        HBox titleBarMenusControl = new HBox(titleBarMenusSwitch);
         titleBarMenusControl.setAlignment(Pos.CENTER_RIGHT);
         if (menusReason != null) {
             titleBarMenus.setDisable(true);
-            titleBarMenus.setAccessibleHelp(menusReason);
+            titleBarMenusSwitch.setAccessibleHelp(menusReason);
             Tooltip.install(titleBarMenusControl, Icons.tip(menusReason));
         }
         CheckBox keepZoom = checkBox(settings.keepZoom(), settings::keepZoom, settings::setKeepZoom);
@@ -213,18 +214,18 @@ final class SettingsWindow {
         Map<Command, Node> controls = Map.ofEntries(
                 Map.entry(Command.THEME, theme),
                 Map.entry(Command.LANGUAGE, language),
-                Map.entry(Command.THUMBNAILS_AT_START, thumbnails),
-                Map.entry(Command.PROPERTIES_AT_START, info),
-                Map.entry(Command.CHECK_DAILY, updates),
-                Map.entry(Command.STATUS_BAR, statusBar),
+                Map.entry(Command.THUMBNAILS_AT_START, SettingSwitch.boundTo(thumbnails)),
+                Map.entry(Command.PROPERTIES_AT_START, SettingSwitch.boundTo(info)),
+                Map.entry(Command.CHECK_DAILY, SettingSwitch.boundTo(updates)),
+                Map.entry(Command.STATUS_BAR, SettingSwitch.boundTo(statusBar)),
                 Map.entry(Command.TITLE_BAR_MENUS, titleBarMenusControl),
                 Map.entry(Command.HIDE_CONTROLS_AFTER, hide),
-                Map.entry(Command.KEEP_ZOOM, keepZoom),
-                Map.entry(Command.THUMBNAILS_AT_SIDE, atSide),
-                Map.entry(Command.THUMBNAIL_CAPTIONS, captions),
-                Map.entry(Command.THUMBNAIL_NAMES, names),
+                Map.entry(Command.KEEP_ZOOM, SettingSwitch.boundTo(keepZoom)),
+                Map.entry(Command.THUMBNAILS_AT_SIDE, SettingSwitch.boundTo(atSide)),
+                Map.entry(Command.THUMBNAIL_CAPTIONS, SettingSwitch.boundTo(captions)),
+                Map.entry(Command.THUMBNAIL_NAMES, SettingSwitch.boundTo(names)),
                 Map.entry(Command.SORT_BY_NAME, sortBy),
-                Map.entry(Command.REVERSE_ORDER, reversed),
+                Map.entry(Command.REVERSE_ORDER, SettingSwitch.boundTo(reversed)),
                 Map.entry(Command.SLIDESHOW_SPEED, slideshow),
                 Map.entry(Command.UI_ZOOM, uiZoom),
                 Map.entry(Command.KEYMAP, keymap),
@@ -455,6 +456,10 @@ final class SettingsWindow {
         };
     }
 
+    /**
+     * A setting's on/off value, which its row shows as a {@link SettingSwitch} bound to it (KBD-18);
+     * the box itself is never in the scene.
+     */
     private static CheckBox checkBox(boolean value, java.util.function.BooleanSupplier current, Consumer<Boolean> set) {
         CheckBox box = new CheckBox();
         box.setSelected(value);
