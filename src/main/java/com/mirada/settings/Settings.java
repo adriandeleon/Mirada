@@ -1,13 +1,6 @@
 package com.mirada.settings;
 
-import java.io.IOException;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -60,12 +53,7 @@ public final class Settings {
     static final String THUMBNAILS_AT_SIDE = "thumbnails.side";
     static final String THUMBNAIL_NAMES = "thumbnails.names";
     static final String THUMBNAIL_CAPTIONS = "thumbnails.captions";
-    static final String WINDOW_BOUNDS = "window.bounds";
-    /** {@code recent.0} to {@code recent.9}, the latest first. */
-    static final String RECENT = "recent.";
 
-    public static final int MAX_RECENT = 10;
-    static final String WINDOW_MAXIMIZED = "window.maximized";
     static final String SLIDESHOW_SECONDS = "slideshow.seconds";
     /** The interface's zoom, in percent (WIN-12): the whole chrome, not the image. */
     static final String UI_ZOOM = "ui.zoom";
@@ -80,14 +68,15 @@ public final class Settings {
     static final String STATUS_BAR = "window.statusBar";
     static final String TITLE_BAR_MENUS = "window.titleBarMenus";
     static final String CHECK_FOR_UPDATES = "updates.check";
-    static final String LAST_UPDATE_CHECK = "updates.lastCheck";
 
     /**
      * The version of {@code settings.properties} this build writes ({@code schemaVersion}, SET-09):
      * 1 for the unversioned files of 0.1 to 0.3, 2 since, 3 once the two panels' commands became
-     * {@code tool.properties} and {@code tool.thumbnails}. A bump needs a step in {@link Migrations}.
+     * {@code tool.properties} and {@code tool.thumbnails}, 4 once the window's place, the recent
+     * folders and the last update check moved to {@code session.properties} ({@link Session}). A
+     * bump needs a step in {@link Migrations}.
      */
-    public static final int SCHEMA_VERSION = 3;
+    public static final int SCHEMA_VERSION = 4;
 
     public static final int MIN_HIDE_SECONDS = 1;
     public static final int MAX_HIDE_SECONDS = 10;
@@ -111,8 +100,6 @@ public final class Settings {
     private boolean thumbnailsAtSide;
     private boolean thumbnailNames;
     private boolean thumbnailCaptions;
-    private @Nullable WindowPlace window;
-    private List<Path> recent = List.of();
     private int slideshowSeconds = DEFAULT_SLIDESHOW_SECONDS;
     private int uiZoom = DEFAULT_UI_ZOOM;
     private String paletteKeys = defaultPaletteKeys(Os.isMac());
@@ -121,10 +108,16 @@ public final class Settings {
     private boolean statusBar = true;
     private boolean titleBarMenus = true;
     private boolean checkForUpdates = true;
-    private long lastUpdateCheck;
+    private final Session session;
 
     public Settings(Path file) {
         this.file = file;
+        this.session = new Session(file.resolveSibling(Session.FILE_NAME));
+    }
+
+    /** Where Mirada was, kept beside the settings in a file of its own (SET-08). */
+    public Session session() {
+        return session;
     }
 
     /**
@@ -171,9 +164,16 @@ public final class Settings {
         writable = read.writable();
         setAside = read.backup();
         apply(read.properties());
+        session.load(read.properties());
         stamp = ConfigFile.Stamp.of(file);
         written = properties();
-        lastOurs = written;
+        // The session keys an older file still holds count as ours, so the next write drops them.
+        Properties ours = properties();
+        for (String key : read.properties().stringPropertyNames()) {
+            if (Session.isSessionKey(key))
+                ours.setProperty(key, read.properties().getProperty(key));
+        }
+        lastOurs = ours;
     }
 
     /** Sets every field from {@code properties}, each clamped or defaulted as it is read. */
@@ -189,18 +189,6 @@ public final class Settings {
         thumbnailsAtSide = booleanOf(properties.getProperty(THUMBNAILS_AT_SIDE), false);
         thumbnailNames = booleanOf(properties.getProperty(THUMBNAIL_NAMES), false);
         thumbnailCaptions = booleanOf(properties.getProperty(THUMBNAIL_CAPTIONS), false);
-        window = windowOf(properties.getProperty(WINDOW_BOUNDS), properties.getProperty(WINDOW_MAXIMIZED));
-        List<Path> folders = new ArrayList<>();
-        for (int i = 0; i < MAX_RECENT; i++) {
-            String folder = properties.getProperty(RECENT + i);
-            if (folder == null || folder.isBlank()) continue;
-            try {
-                folders.add(Path.of(folder.trim()));
-            } catch (InvalidPathException e) {
-                // A bad edit: that one is dropped.
-            }
-        }
-        recent = List.copyOf(folders);
         slideshowSeconds = slideshowSecondsOf(properties.getProperty(SLIDESHOW_SECONDS));
         uiZoom = uiZoomOf(properties.getProperty(UI_ZOOM));
         paletteKeys = paletteKeysOf(properties.getProperty(PALETTE_KEYS), Os.isMac());
@@ -209,7 +197,6 @@ public final class Settings {
         statusBar = booleanOf(properties.getProperty(STATUS_BAR), true);
         titleBarMenus = booleanOf(properties.getProperty(TITLE_BAR_MENUS), true);
         checkForUpdates = booleanOf(properties.getProperty(CHECK_FOR_UPDATES), true);
-        lastUpdateCheck = millisOf(properties.getProperty(LAST_UPDATE_CHECK));
     }
 
     /**
@@ -437,62 +424,6 @@ public final class Settings {
         return thumbnailNames;
     }
 
-    /**
-     * Where the window was when it last closed: its size and place when not maximised, and whether
-     * it was. Screen coordinates.
-     */
-    public record WindowPlace(double x, double y, double width, double height, boolean maximized) {}
-
-    /** Where the window last was, or null before it has closed once (or after a bad edit). */
-    public @Nullable WindowPlace window() {
-        return window;
-    }
-
-    public void setWindow(WindowPlace value) {
-        window = value;
-        changed();
-    }
-
-    /** {@code x,y,width,height}, or null for anything that is not four finite numbers of a sane size. */
-    static @Nullable WindowPlace windowOf(@Nullable String bounds, @Nullable String maximized) {
-        if (bounds == null) return null;
-        String[] parts = bounds.split(",");
-        if (parts.length != 4) return null;
-        double[] values = new double[4];
-        try {
-            for (int i = 0; i < 4; i++) values[i] = Double.parseDouble(parts[i].trim());
-        } catch (NumberFormatException e) {
-            return null;
-        }
-        for (double value : values) if (!Double.isFinite(value)) return null;
-        if (values[2] < 100 || values[3] < 100) return null;
-        return new WindowPlace(values[0], values[1], values[2], values[3], booleanOf(maximized, false));
-    }
-
-    /** The folders opened lately, the latest first; some may be gone since. */
-    public List<Path> recent() {
-        return recent;
-    }
-
-    /** Puts {@code folder} first among the recent ones; nothing is written when it already is. */
-    public void addRecent(Path folder) {
-        List<Path> next = withRecent(recent, folder);
-        if (next.equals(recent)) return;
-        recent = next;
-        changed();
-    }
-
-    /** {@code folders} with {@code folder} first and no copy of it further down, at most {@link #MAX_RECENT}. */
-    static List<Path> withRecent(List<Path> folders, Path folder) {
-        List<Path> next = new ArrayList<>(MAX_RECENT);
-        next.add(folder);
-        for (Path other : folders) {
-            if (next.size() == MAX_RECENT) break;
-            if (!other.equals(folder)) next.add(other);
-        }
-        return List.copyOf(next);
-    }
-
     /** Whether each thumbnail has its file name under it. */
     public boolean thumbnailCaptions() {
         return thumbnailCaptions;
@@ -630,16 +561,6 @@ public final class Settings {
         changed();
     }
 
-    /** When the update check last had an answer, in milliseconds since the epoch; 0 for never. */
-    public long lastUpdateCheck() {
-        return lastUpdateCheck;
-    }
-
-    public void setLastUpdateCheck(long value) {
-        lastUpdateCheck = Math.max(0, value);
-        changed();
-    }
-
     /** Called after every change, once it is saved, so whatever shows a setting can apply it live. */
     public void addListener(Runnable listener) {
         listeners.add(listener);
@@ -690,16 +611,6 @@ public final class Settings {
         properties.setProperty(THUMBNAILS_AT_SIDE, Boolean.toString(thumbnailsAtSide));
         properties.setProperty(THUMBNAIL_NAMES, Boolean.toString(thumbnailNames));
         properties.setProperty(THUMBNAIL_CAPTIONS, Boolean.toString(thumbnailCaptions));
-        for (int i = 0; i < recent.size(); i++)
-            properties.setProperty(RECENT + i, recent.get(i).toString());
-        WindowPlace place = window;
-        if (place != null) {
-            properties.setProperty(
-                    WINDOW_BOUNDS,
-                    Math.round(place.x()) + "," + Math.round(place.y()) + "," + Math.round(place.width()) + ","
-                            + Math.round(place.height()));
-            properties.setProperty(WINDOW_MAXIMIZED, Boolean.toString(place.maximized()));
-        }
         properties.setProperty(SLIDESHOW_SECONDS, Integer.toString(slideshowSeconds));
         properties.setProperty(UI_ZOOM, Integer.toString(uiZoom));
         properties.setProperty(PALETTE_KEYS, paletteKeys);
@@ -708,7 +619,6 @@ public final class Settings {
         properties.setProperty(STATUS_BAR, Boolean.toString(statusBar));
         properties.setProperty(TITLE_BAR_MENUS, Boolean.toString(titleBarMenus));
         properties.setProperty(CHECK_FOR_UPDATES, Boolean.toString(checkForUpdates));
-        if (lastUpdateCheck > 0) properties.setProperty(LAST_UPDATE_CHECK, Long.toString(lastUpdateCheck));
         return properties;
     }
 
@@ -730,6 +640,7 @@ public final class Settings {
     public void writeOn(FileWrites writes, Executor deliver) {
         this.writes = writes;
         this.deliver = deliver;
+        session.writeOn(writes);
     }
 
     /** What writes the file: the bookmarks beside it are written the same way. */
@@ -738,20 +649,6 @@ public final class Settings {
     }
 
     private static void write(Path file, Properties properties) {
-        try {
-            Path folder = file.toAbsolutePath().getParent();
-            if (folder != null) Files.createDirectories(folder);
-            Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-            try (Writer out = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                properties.store(out, "Mirada settings. Edit freely; bad values fall back to defaults.");
-            }
-            try {
-                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException e) {
-            // Unwritable home: the change still applies until Mirada closes.
-        }
+        ConfigFile.write(file, properties, "Mirada settings. Edit freely; bad values fall back to defaults.");
     }
 }

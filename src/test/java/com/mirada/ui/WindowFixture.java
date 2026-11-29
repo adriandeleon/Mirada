@@ -26,6 +26,7 @@ import javafx.stage.Window;
 
 import com.mirada.diagnostics.MessageLog;
 import com.mirada.os.Os;
+import com.mirada.settings.Session;
 import com.mirada.settings.Settings;
 import org.jspecify.annotations.Nullable;
 
@@ -64,7 +65,7 @@ final class WindowFixture implements AutoCloseable {
         FxTestSupport.start();
         Settings settings = new Settings(config.resolve("settings.properties"));
         settings.load();
-        settings.setWindow(new Settings.WindowPlace(0, 0, 1000, 760, false));
+        settings.session().setWindow(new Session.WindowPlace(0, 0, 1000, 760, false));
         setUp.accept(settings);
         // As App.start does: AtlantaFX's stylesheet defines the colours mirada.css looks up.
         fx(() -> Theme.apply(settings.theme()));

@@ -13,6 +13,7 @@ import javafx.stage.Stage;
 
 import com.mirada.diagnostics.DebugLog;
 import com.mirada.os.SingleInstance;
+import com.mirada.settings.Session;
 import com.mirada.settings.Settings;
 import com.mirada.ui.FxTestSupport;
 import org.jspecify.annotations.Nullable;
@@ -90,7 +91,7 @@ class AppTest {
         statics(config, List.of(photo.toString()), first);
         // Kept inside the headless screen, as the driver does.
         Settings place = new Settings(Settings.defaultFile(config));
-        place.setWindow(new Settings.WindowPlace(0, 0, 900, 700, false));
+        place.session().setWindow(new Session.WindowPlace(0, 0, 900, 700, false));
 
         App app = new App();
         Stage stage = call(Stage::new);
@@ -120,9 +121,9 @@ class AppTest {
         assertFalse(first.listening(), "stopping closes the door for later launches");
         Settings saved = new Settings(Settings.defaultFile(config));
         saved.load();
-        assertEquals(10, saved.window().x(), "the place is saved as the app quits");
-        assertTrue(saved.recent().isEmpty()
-                || saved.recent().contains(photo.getParent().toAbsolutePath()));
+        assertEquals(10, saved.session().window().x(), "the place is saved as the app quits");
+        assertTrue(saved.session().recent().isEmpty()
+                || saved.session().recent().contains(photo.getParent().toAbsolutePath()));
         fx(stage::close);
         FxToolkit.cleanupStages();
     }
