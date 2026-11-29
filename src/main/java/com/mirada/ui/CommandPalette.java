@@ -108,6 +108,14 @@ final class CommandPalette {
     /** The command whose chord the chip shows, for {@link #refreshKeys}. */
     private Command openedBy = Command.PALETTE;
 
+    /** Opens a command's row on the website's Keybindings page (PAL-08); nothing until set. */
+    private Consumer<Command> help = command -> {};
+
+    /** What the help key does with the command under the cursor: opens its page, in the app. */
+    void setOnHelp(Consumer<Command> help) {
+        this.help = help;
+    }
+
     CommandPalette(OverlayHost host, Consumer<Command> run) {
         this.host = host;
         this.run = run;
@@ -266,7 +274,12 @@ final class CommandPalette {
 
     /** The legend under the list, from the keys in force. */
     private String legend() {
-        return PaletteKeys.legend(Keybindings.current(), PaletteKeys.hint(verb, "↵"));
+        Keybindings keys = Keybindings.current();
+        String help = findingImages ? null : PaletteKeys.helpChord(keys);
+        return PaletteKeys.legend(
+                keys,
+                PaletteKeys.hint(verb, "↵"),
+                help == null ? null : PaletteKeys.hint(tr("palette.verbHelp"), KeyChord.display(help)));
     }
 
     /**
@@ -299,6 +312,16 @@ final class CommandPalette {
     }
 
     private void onKey(KeyEvent e) {
+        String help = findingImages ? null : PaletteKeys.helpChord(Keybindings.current());
+        if (help != null && help.equals(KeyChord.of(e))) {
+            // The command under the cursor, greyed or not: its page says what it does either way.
+            if (list.getSelectionModel().getSelectedItem() instanceof CommandRow(Command command)) {
+                hide();
+                this.help.accept(command);
+            }
+            e.consume();
+            return;
+        }
         PaletteKeys.Action action = PaletteKeys.action(e, true);
         switch (action) {
             case CANCEL -> hide();

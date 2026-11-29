@@ -120,6 +120,11 @@ final class BookmarksWindow {
     /** Whether the hint line says what was just done rather than the keys. */
     private boolean saying;
 
+    /** What its palette's help key does with a command: opens its page (PAL-08). */
+    void setOnHelp(Consumer<Command> help) {
+        palette.setOnHelp(help);
+    }
+
     /**
      * @param runner runs any command, as the viewer's keys would: what the window's palette runs
      * @param unavailable why a command cannot run now, or null: the window's palette greys it

@@ -389,6 +389,7 @@ public final class ViewerWindow {
         StackPane overlay = new StackPane(root);
         overlays = new OverlayHost(overlay);
         palette = new CommandPalette(overlays, this::run);
+        palette.setOnHelp(command -> openLink.accept(AppInfo.keybindingsUrl(command.id())));
 
         Scene scene = new Scene(overlay, 1100, 760);
         scene.getStylesheets().add(stylesheet());
@@ -2003,6 +2004,7 @@ public final class ViewerWindow {
         if (made == null) {
             made = new BookmarksWindow(
                     bookmarks, this::openFromBookmarks, this::reveal, this::run, this::unavailable, stylesheet());
+            made.setOnHelp(command -> openLink.accept(AppInfo.keybindingsUrl(command.id())));
             bookmarksWindow = made;
             toolWindows.add(made.stage());
         }

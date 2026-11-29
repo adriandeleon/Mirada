@@ -14,6 +14,10 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
   key or Shift+F10 opens the editor's tools (turn, flip, the next shape, Undo, Redo, Reset), then
   Save and Cancel. A right-click no longer drags the crop box.
 
+- **The palette's help key opens a command's page.** In the command palette, Ctrl+H (Shift+F1 in
+  the Emacs keymap) opens the highlighted command's row on the website's Keybindings page for your
+  version of Mirada, its keys and words as you have them. The palette's legend names the key.
+
 - **F6 moves between the image and the panels.** Next Region and Previous Region (F6 and
   Shift+F6, or Alt+Page Down and Alt+Page Up) take the focus to the thumbnail strip and the
   properties sidebar while they are open, and ring the one it is in, so a screen reader can say

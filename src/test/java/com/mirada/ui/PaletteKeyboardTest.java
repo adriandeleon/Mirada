@@ -73,6 +73,38 @@ class PaletteKeyboardTest {
                 new KeyEvent(KeyEvent.KEY_TYPED, character, "", KeyCode.UNDEFINED, false, control, false, false)));
     }
 
+    // ---- Help ----
+
+    /** PAL-08: the help key opens the command under the cursor on the website, and the legend names it. */
+    @Test
+    void theHelpKeyOpensTheCommandUnderTheCursorsPage() throws Exception {
+        StackPane root = new StackPane();
+        fx(() -> {
+            Stage stage = new Stage();
+            stage.setScene(new Scene(root, 700, 600));
+            stage.show();
+        });
+        OverlayHost host = new OverlayHost(root);
+        List<Command> asked = new ArrayList<>();
+        CommandPalette palette = call(() -> new CommandPalette(host, command -> {}));
+        fx(() -> palette.setOnHelp(asked::add));
+        fx(() -> palette.show(Command.inPalette(Command.Context.VIEWER), command -> null));
+        TextField input = FxTestSupport.field(palette, "input");
+        javafx.scene.control.Label hint = FxTestSupport.field(palette, "hint");
+        assertTrue(call(hint::getText).contains("help"), call(hint::getText));
+        fx(() -> input.setText("zoom in"));
+        press(input, KeyCode.H, true, false, false);
+        assertEquals(List.of(Command.ZOOM_IN), asked);
+        assertFalse(call(palette::isShowing), "closed, as the page opens");
+
+        // Emacs keeps C-h for Keyboard Shortcuts and F1 opens the palette: Shift+F1 is help there.
+        emacs();
+        fx(() -> palette.show(Command.inPalette(Command.Context.VIEWER), command -> null));
+        fx(() -> input.setText("rotate right"));
+        press(input, KeyCode.F1, false, false, true);
+        assertEquals(List.of(Command.ZOOM_IN, Command.ROTATE_CLOCKWISE), asked);
+    }
+
     // ---- The list ----
 
     @Test

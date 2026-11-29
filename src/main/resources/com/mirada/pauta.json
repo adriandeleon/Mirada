@@ -89,14 +89,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/36"
     },
     {
-      "rule": "PAL-08",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/templates/command-palette/#pal-08",
-      "kind": "pending",
-      "reason": "The palette has no key to open the selected command's page in the user guide.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/37"
-    },
-    {
       "rule": "SYNC-01",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/templates/settings-sync/#sync-01",
