@@ -214,14 +214,15 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
 - **`MIRADA_PERF_SAMPLE=1` names what holds the FX thread** (`FxSampler`, PERF-20): it samples the
   FX thread's stack every 5 ms, prints any busy stretch of 100 ms or more with its frames, and at exit
   tallies the busy samples by the deepest `com.mirada` frame. Off, it is one boolean test at start.
-- **Settings changes are frequent now; theme changes are not.** The window's place is saved as it
-  closes (and from `App.stop`, as Cmd-Q may not hide it first), the recent folders on every folder
-  opened (after the first paint: writing the settings is not start-up's), and every change runs every
-  settings listener. `Theme.apply` returns at once unless the theme itself changed, as restyling
+- **Settings changes are frequent now; theme changes are not.** The window's place, its panels and
+  the zoom of the image on screen are saved to `session.properties` as it closes (and from
+  `App.stop`, as Cmd-Q may not hide it first), the recent folders on every folder opened (after the
+  first paint: writing the session is not start-up's), and every settings change runs every settings
+  listener. The session (`Session`) has listeners of its own; a settings listener does not hear it. `Theme.apply` returns at once unless the theme itself changed, as restyling
   every window costs tens of milliseconds.
-- **A config file's version is a step, and a newer file is kept, not read.** `settings.properties`
-  and `bookmarks.properties` say `schemaVersion=2` (a file without one is 1, as 0.1 to 0.3 wrote
-  them). Changing what a file holds means bumping its `SCHEMA_VERSION` and adding the step from the
+- **A config file's version is a step, and a newer file is kept, not read.** `settings.properties`,
+  `bookmarks.properties` and `session.properties` say their `schemaVersion` (a file without one is 1,
+  as 0.1 to 0.3 wrote them). Changing what a file holds means bumping its `SCHEMA_VERSION` and adding the step from the
   old version to `Migrations`, the identity for a purely additive key; `MigrationsTest` fails on a
   gap. A file of a newer version is copied to `<name>.v<n>.bak` and the defaults load
   (`ConfigFile.read`); it is left in place until the first change writes over it, so a newer

@@ -88,6 +88,7 @@ import com.mirada.print.Printing;
 import com.mirada.report.Redactor;
 import com.mirada.settings.Bookmarks;
 import com.mirada.settings.FileWrites;
+import com.mirada.settings.Session;
 import com.mirada.settings.Settings;
 import com.mirada.update.UpdateCoordinator;
 import com.mirada.update.UpdateService;
@@ -454,9 +455,12 @@ public final class ViewerWindow {
         PauseTransition fallback = new PauseTransition(Duration.millis(500));
         fallback.setOnFinished(e -> releaseAfterFirstPaint());
         fallback.play();
-        // What the settings open at start; after the listeners above, so they build what they show.
-        thumbnailsShowing.set(settings.startWithThumbnails());
-        infoShowing.set(settings.startWithInfo());
+        // What the settings open at start, or else what was open as the last window closed (TABS-15);
+        // after the listeners above, so they build what they show.
+        Session session = settings.session();
+        thumbnailsShowing.set(settings.startWithThumbnails() || session.thumbnails());
+        infoShowing.set(settings.startWithInfo() || session.info());
+        if (infoShowing.get() && session.allMetadata()) infoPanel().setMetadataExpanded(true);
     }
 
     /** The menu bar in the window, on Windows and Linux ({@link AppMenus#inWindow}). */
@@ -744,7 +748,7 @@ public final class ViewerWindow {
      * maximised and, restored, goes back to its own size.
      */
     private void restorePlace() {
-        Settings.WindowPlace saved = settings.window();
+        Session.WindowPlace saved = settings.session().window();
         if (saved != null) {
             List<Rectangle2D> screens = new ArrayList<>();
             for (Screen screen : Screen.getScreens()) screens.add(screen.getVisualBounds());
@@ -792,13 +796,50 @@ public final class ViewerWindow {
     /** Closed: a result that comes after is dropped, as the decoders it would start have stopped. */
     private boolean released;
 
-    /** Saves where the window is, for the next start: once, as it closes or the app quits. */
+    /**
+     * Saves where the window is, which panels are open and how the image on screen is zoomed, for the
+     * next start (WIN-08, TABS-15, WIN-09): once, as it closes or the app quits.
+     */
     public void rememberPlace() {
-        Rectangle2D place = normalPlace;
-        if (place == null || remembered) return;
+        if (remembered) return;
         remembered = true;
-        settings.setWindow(new Settings.WindowPlace(
+        Session session = settings.session();
+        leaveZoom();
+        InfoPanel panel = info;
+        session.setPanels(
+                thumbnailsShowing.get(),
+                infoShowing.get(),
+                panel != null ? panel.metadataExpanded() : session.allMetadata());
+        Rectangle2D place = normalPlace;
+        if (place == null) return;
+        session.setWindow(new Session.WindowPlace(
                 place.getMinX(), place.getMinY(), place.getWidth(), place.getHeight(), stage.isMaximized()));
+    }
+
+    /** The image the viewport shows, preview or full, or null: whose zoom {@link #leaveZoom} keeps. */
+    private @Nullable Path onScreen;
+
+    /** Keeps how the image on screen is left, zoomed in or fitted, for when it is opened again (WIN-09). */
+    private void leaveZoom() {
+        Path file = onScreen;
+        if (file == null) return;
+        double[] focus = viewport.focus();
+        settings.session()
+                .leave(
+                        file.toAbsolutePath(),
+                        focus == null
+                                ? null
+                                : new Session.Zoomed(
+                                        file.toAbsolutePath(),
+                                        viewport.scaleProperty().get(),
+                                        focus[0],
+                                        focus[1]));
+    }
+
+    /** Shows {@code file} at the zoom it was last left at, if it was the image last left zoomed in. */
+    private void restoreZoom(Path file) {
+        Session.Zoomed zoomed = settings.session().zoomFor(file.toAbsolutePath());
+        if (zoomed != null) viewport.zoomToFocus(zoomed.scale(), zoomed.focusX(), zoomed.focusY());
     }
 
     /**
@@ -867,7 +908,7 @@ public final class ViewerWindow {
         // Remembered for Open Recent once the image is up: writing the settings is not start-up's.
         Path first = folder.current();
         Path opened = first == null ? null : first.toAbsolutePath().getParent();
-        if (opened != null) afterFirstPaint(() -> settings.addRecent(opened));
+        if (opened != null) afterFirstPaint(() -> settings.session().addRecent(opened));
     }
 
     /** The window's title for the image on screen, its folder, and whether an edit is unsaved (TABS-10). */
@@ -911,6 +952,7 @@ public final class ViewerWindow {
                             : tr("viewer.cannotOpenFormat", extension));
             return;
         }
+        if (!file.equals(onScreen)) leaveZoom();
         ImageCache.Entry entry = cache.get(file);
         if (tour != null) tour.requested(entry.ready().isDone());
         ImageCache.Preview preview = entry.preview();
@@ -919,6 +961,8 @@ public final class ViewerWindow {
         if (preview != null && !entry.ready().isDone()) {
             placeholder.setVisible(false);
             viewport.show(preview.image(), preview.exif().orientation(), preview.width(), preview.height());
+            onScreen = file;
+            restoreZoom(file);
             previewing = file;
             updateControls();
         }
@@ -952,8 +996,13 @@ public final class ViewerWindow {
         Startup.mark("image-decoded");
         placeholder.setVisible(false);
         // In place of its preview, keeping whatever the user did to it meanwhile.
-        if (file.equals(previewing)) viewport.replace(image);
-        else viewport.show(image, decoded.exif().orientation());
+        if (file.equals(previewing)) {
+            viewport.replace(image);
+        } else {
+            viewport.show(image, decoded.exif().orientation());
+            onScreen = file;
+            restoreZoom(file);
+        }
         previewing = null;
         shownImage = image;
         shownOrientation = decoded.exif().orientation();
@@ -972,6 +1021,8 @@ public final class ViewerWindow {
         stopAnimation();
         previewing = null;
         shownImage = null;
+        leaveZoom();
+        onScreen = null;
         viewport.clear();
         placeholder.setText(message);
         placeholder.setVisible(true);
@@ -1841,7 +1892,7 @@ public final class ViewerWindow {
     private void openRecent() {
         Path shown = folder.current();
         Path here = shown == null ? null : shown.toAbsolutePath().getParent();
-        List<Path> recent = settings.recent();
+        List<Path> recent = settings.session().recent();
         // A stat apiece, off the FX thread (PERF-01).
         lists.submit(() -> recentFolders(recent, here), this::openRecent);
     }
@@ -2015,7 +2066,7 @@ public final class ViewerWindow {
                 command,
                 new Availability.State(
                         editing,
-                        settings.recent().isEmpty(),
+                        settings.session().recent().isEmpty(),
                         TitleBar.titleBarMenusUnavailable(),
                         settings.uiZoom(),
                         bookmarks.all().isEmpty(),
@@ -2081,7 +2132,7 @@ public final class ViewerWindow {
             docs.managedProperty().bind(buttons.visibleProperty());
             emptyState.getChildren().addAll(buttons, docs);
         }
-        buttons.getChildren().getLast().setVisible(!settings.recent().isEmpty());
+        buttons.getChildren().getLast().setVisible(!settings.session().recent().isEmpty());
         buttons.setVisible(true);
     }
 

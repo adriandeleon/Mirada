@@ -14,8 +14,17 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
   key or Shift+F10 opens the editor's tools (turn, flip, the next shape, Undo, Redo, Reset), then
   Save and Cancel. A right-click no longer drags the crop box.
 
+- **The panels and the zoom come back.** The thumbnails and the properties sidebar open at the
+  next start as you left them, and the last image you left zoomed in comes back at the same zoom,
+  on the same detail, when you open it again. The two "at start" settings still open their panel
+  every time; off, it opens as you left it.
+
 ### Changed
 
+- **Where Mirada was is kept apart from your settings.** The window's place, the open panels, the
+  recent folders and the last zoom are in `session.properties`, beside `settings.properties`, which
+  now holds only your preferences. Your existing window place and recent folders move over on the
+  first start. Export Configuration leaves the session out, as it describes this computer.
 - **Mirada is built to Pauta 6.2.0.** About, the Pauta window and the version text name
   [Pauta 6.2.0](https://pauta-project.dev/6.2.0/), and their links open its pages. Nothing else
   moves: the status bar's left side was already the echo area the new edition asks of every app.
