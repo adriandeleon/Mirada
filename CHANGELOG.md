@@ -21,6 +21,9 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Changed
 
+- **Mirada wears Caret & Ink by default.** Follow the System, the default theme, now shows
+  Editora's Caret & Ink pair (its teal accent and its grounds), light or dark as the system is.
+  Mirada's earlier look is still there as Light and Dark in Settings › Appearance.
 - **Where Mirada was is kept apart from your settings.** The window's place, the open panels, the
   recent folders and the last zoom are in `session.properties`, beside `settings.properties`, which
   now holds only your preferences. Your existing window place and recent folders move over on the
