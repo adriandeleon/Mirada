@@ -17,8 +17,11 @@ import org.jspecify.annotations.Nullable;
 /**
  * A bundled keymap, shipped as a JSON resource in {@code com/mirada/keymaps} (KBD-09): Mirada's own
  * keys ({@code cua.json}, with {@code cua.mac.json} where Cmd takes Ctrl's place and Finder's and
- * Preview's keys join in) and Emacs's ({@code emacs.json}). Each binds command ids ({@link
- * Command#id}) to their keys as {@link KeyChord} tokens, the one shown first:
+ * Preview's keys join in) and Emacs's ({@code emacs.json}), and beside them IntelliJ IDEA's, VS Code's and
+ * Sublime Text's ({@code intellij.json}, {@code vscode.json}, {@code sublime.json}, each with its {@code
+ * .mac.json}, KBD-10): Mirada's viewing keys with each editor's own for the commands an editor has too,
+ * opening, recent files, going to a file, settings, closing and the tool windows. Each binds command ids
+ * ({@link Command#id}) to their keys as {@link KeyChord} tokens, the one shown first:
  *
  * <pre>{@code
  * {
@@ -49,14 +52,24 @@ record Keymap(
         Map<String, List<String>> lists) {
 
     /** The bundled keymaps, in the order the settings window lists them. */
-    static final List<String> PRESETS = List.of("cua", "emacs");
+    static final List<String> PRESETS = List.of("cua", "emacs", "intellij", "vscode", "sublime");
 
     /**
      * Each preset's name as Settings and the palette list it, the {@code name} its file gives: known
      * without reading the file, so listing the keymaps reads nothing on the FX thread (PERF-01).
-     * {@code KeymapTest} holds the two the same.
+     * {@code CommandTest} holds the two the same.
      */
-    static final Map<String, String> NAMES = Map.of("cua", "CUA", "emacs", "Emacs");
+    static final Map<String, String> NAMES = Map.of(
+            "cua",
+            "CUA",
+            "emacs",
+            "Emacs",
+            "intellij",
+            "IntelliJ IDEA",
+            "vscode",
+            "VS Code",
+            "sublime",
+            "Sublime Text");
 
     /** {@link #NAMES}' name for {@code id} ({@link #resolve}d). */
     static String name(@Nullable String id) {
