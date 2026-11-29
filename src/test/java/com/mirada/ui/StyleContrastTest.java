@@ -429,6 +429,25 @@ class StyleContrastTest {
         }
     }
 
+    /** ICON-05: Follow the System is the Caret & Ink pair; every other choice is itself. */
+    @Test
+    void followingTheSystemIsCaretAndInk() {
+        assertEquals(
+                Settings.ThemeChoice.EDITORA_LIGHT,
+                Theme.followed(Settings.ThemeChoice.SYSTEM, javafx.application.ColorScheme.LIGHT));
+        assertEquals(
+                Settings.ThemeChoice.EDITORA_DARK,
+                Theme.followed(Settings.ThemeChoice.SYSTEM, javafx.application.ColorScheme.DARK));
+        for (Settings.ThemeChoice choice : Settings.ThemeChoice.values()) {
+            if (choice != Settings.ThemeChoice.SYSTEM)
+                assertEquals(choice, Theme.followed(choice, javafx.application.ColorScheme.DARK), choice.name());
+        }
+        assertEquals(
+                Settings.ThemeChoice.HIGH_CONTRAST,
+                Theme.effective(Theme.followed(Settings.ThemeChoice.SYSTEM, javafx.application.ColorScheme.DARK), true),
+                "the system's high contrast still wins");
+    }
+
     /** Which control theme, overlay and darkness each choice gets; the system's accent only without an overlay. */
     @Test
     void eachThemeChoiceHasItsSheets() {
