@@ -368,23 +368,28 @@ class StyleContrastTest {
                 assertTrue(ratio >= 3, theme + ": ring on " + surface + " is " + ratio);
             }
         }
-        // Drawn by one :focus-visible block, the sheet's last rules.
+        // Drawn by one :focus-visible block, the sheet's last rules; :region-focus, which only the
+        // keyboard's Next Region and Previous Region set (ACC-06), is a keyboard focus too.
         Matcher m = Pattern.compile("([^{}]+)\\{([^{}]*)\\}").matcher(css);
         List<String> selectors = new ArrayList<>();
         while (m.find()) {
             boolean usesRing = !m.group(1).strip().equals(".root") && m.group(2).contains("-focus-ring");
-            if (usesRing) assertTrue(m.group(1).contains(":focus-visible"), m.group(1));
+            if (usesRing) assertTrue(keyboardOnly(m.group(1)), m.group(1));
             selectors.add(m.group(1).strip());
         }
         int first = -1;
         for (int i = 0; i < selectors.size(); i++) {
-            if (selectors.get(i).contains(":focus-visible") && first < 0) first = i;
+            if (keyboardOnly(selectors.get(i)) && first < 0) first = i;
         }
         assertTrue(first > 0, "a :focus-visible block");
         for (int i = first; i < selectors.size(); i++) {
-            for (String s : selectors.get(i).split(","))
-                assertTrue(s.contains(":focus-visible"), "after the ring: " + s);
+            for (String s : selectors.get(i).split(",")) assertTrue(keyboardOnly(s), "after the ring: " + s);
         }
+    }
+
+    /** Whether a selector draws only for a focus the keyboard gave. */
+    private static boolean keyboardOnly(String selector) {
+        return selector.contains(":focus-visible") || selector.contains(":region-focus");
     }
 
     @Test
@@ -427,6 +432,25 @@ class StyleContrastTest {
                 }
             }
         }
+    }
+
+    /** ICON-05: Follow the System is the Caret & Ink pair; every other choice is itself. */
+    @Test
+    void followingTheSystemIsCaretAndInk() {
+        assertEquals(
+                Settings.ThemeChoice.EDITORA_LIGHT,
+                Theme.followed(Settings.ThemeChoice.SYSTEM, javafx.application.ColorScheme.LIGHT));
+        assertEquals(
+                Settings.ThemeChoice.EDITORA_DARK,
+                Theme.followed(Settings.ThemeChoice.SYSTEM, javafx.application.ColorScheme.DARK));
+        for (Settings.ThemeChoice choice : Settings.ThemeChoice.values()) {
+            if (choice != Settings.ThemeChoice.SYSTEM)
+                assertEquals(choice, Theme.followed(choice, javafx.application.ColorScheme.DARK), choice.name());
+        }
+        assertEquals(
+                Settings.ThemeChoice.HIGH_CONTRAST,
+                Theme.effective(Theme.followed(Settings.ThemeChoice.SYSTEM, javafx.application.ColorScheme.DARK), true),
+                "the system's high contrast still wins");
     }
 
     /** Which control theme, overlay and darkness each choice gets; the system's accent only without an overlay. */

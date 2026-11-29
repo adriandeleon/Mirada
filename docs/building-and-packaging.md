@@ -80,7 +80,7 @@ The jlink image's numbers, before the native image and libjpeg-turbo, are kept i
   not include. GitHub's runners have them installed, so every smoke test passed while 0.2.0's MSI
   failed to start on a clean Windows (winget's validation: 0xC0000135, STATUS_DLL_NOT_FOUND).
   `native-app-image.sh` copies them from Visual Studio's redistributable folder, then
-  `scripts/check-windows-dlls.py` reads every PE file's imports and fails on a DLL that is neither
+  `scripts/CheckWindowsDlls.java` reads every PE file's imports and fails on a DLL that is neither
   in the image nor in its list of Windows' own. A new system DLL goes in that list; anything else
   goes in the image.
 - **The Windows executable is a GUI one, with no console** (CLI-11). The StaticFX feature links the
