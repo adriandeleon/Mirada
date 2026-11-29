@@ -1,6 +1,6 @@
 # 0004. Settings and bookmarks in `.properties` files
 
-Accepted.
+Accepted; superseded by [0009](0009-config-in-json.md), which made the files JSON (PLAT-14).
 
 ## Context
 

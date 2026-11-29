@@ -27,13 +27,17 @@ class MigrationsTest {
 
     @Test
     void everyStoreHasAStepForEveryVersionBelowItsOwn() {
-        for (Migrations.Schema schema : new Migrations.Schema[] {Migrations.SETTINGS, Migrations.BOOKMARKS}) {
+        for (Migrations.Schema schema :
+                new Migrations.Schema[] {Migrations.SETTINGS, Migrations.BOOKMARKS, Migrations.SESSION}) {
             assertTrue(schema.complete(), schema.file());
             assertEquals(
                     schema.version() - Migrations.UNVERSIONED, schema.steps().size(), schema.file());
         }
         assertEquals(Settings.SCHEMA_VERSION, Migrations.SETTINGS.version());
         assertEquals(Bookmarks.SCHEMA_VERSION, Migrations.BOOKMARKS.version());
+        assertEquals(Session.SCHEMA_VERSION, Migrations.SESSION.version());
+        assertEquals(ConfigJson.Shape.MARKS, Migrations.BOOKMARKS.shape());
+        assertEquals(ConfigJson.Shape.FLAT, Migrations.SESSION.shape());
         assertFalse(new Migrations.Schema("x", 3, Map.of(1, UnaryOperator.identity())).complete());
     }
 
@@ -78,27 +82,29 @@ class MigrationsTest {
 
     @Test
     void anUnversionedSettingsFileLoadsAndIsWrittenAtTheCurrentVersion() throws IOException {
-        Path file = dir.resolve("settings.properties");
-        Files.writeString(file, "theme=dark\nslideshow.seconds=9\n");
+        Path file = dir.resolve("settings.json");
+        ConfigFixture.write(file, "theme=dark\nslideshow.seconds=9\n");
         Settings settings = new Settings(file);
         settings.load();
         assertEquals(Settings.ThemeChoice.DARK, settings.theme());
         assertEquals(9, settings.slideshowSeconds());
         assertNull(settings.setAside());
         settings.setKeepZoom(true);
-        assertTrue(Files.readString(file).contains("schemaVersion=" + Settings.SCHEMA_VERSION));
+        assertEquals(
+                Integer.toString(Settings.SCHEMA_VERSION),
+                ConfigFixture.read(file).getProperty("schemaVersion"));
     }
 
     @Test
     void tooNewSettingsAreBackedUpAndDefaultsLoaded() throws IOException {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         int newer = Settings.SCHEMA_VERSION + 1;
-        String text = "schemaVersion=" + newer + "\ntheme=dark\nlook.new=1\n";
-        Files.writeString(file, text);
+        String text =
+                Files.readString(ConfigFixture.write(file, "schemaVersion=" + newer + "\ntheme=dark\nlook.new=1\n"));
         Settings settings = new Settings(file);
         settings.load();
         assertEquals(Settings.ThemeChoice.SYSTEM, settings.theme(), "the defaults");
-        Path backup = dir.resolve("settings.properties.v" + newer + ".bak");
+        Path backup = dir.resolve("settings.json.v" + newer + ".bak");
         assertEquals(backup, settings.setAside());
         assertEquals(text, Files.readString(backup));
         assertEquals(text, Files.readString(file), "left where it was until something changes");
@@ -108,24 +114,26 @@ class MigrationsTest {
 
     @Test
     void tooNewBookmarksAreBackedUpAndNoMarksLoad() throws IOException {
-        Path file = dir.resolve("bookmarks.properties");
+        Path file = dir.resolve("bookmarks.json");
         int newer = Bookmarks.SCHEMA_VERSION + 4;
-        String text = "schemaVersion=" + newer + "\nmark.0.path=/a.jpg\nmark.0.bookmark=true\n";
-        Files.writeString(file, text);
+        String text = Files.readString(
+                ConfigFixture.write(file, "schemaVersion=" + newer + "\nmark.0.path=/a.jpg\nmark.0.bookmark=true\n"));
         Bookmarks bookmarks = new Bookmarks(file);
         bookmarks.load();
         assertTrue(bookmarks.all().isEmpty());
-        assertEquals(dir.resolve("bookmarks.properties.v" + newer + ".bak"), bookmarks.takeSetAside());
-        assertEquals(text, Files.readString(dir.resolve("bookmarks.properties.v" + newer + ".bak")));
+        assertEquals(dir.resolve("bookmarks.json.v" + newer + ".bak"), bookmarks.takeSetAside());
+        assertEquals(text, Files.readString(dir.resolve("bookmarks.json.v" + newer + ".bak")));
     }
 
     @Test
     void bookmarksAreWrittenAtTheCurrentVersionAndReadBack() throws IOException {
-        Path file = dir.resolve("bookmarks.properties");
-        Files.writeString(file, "mark.0.path=/a.jpg\nmark.0.bookmark=true\n");
+        Path file = dir.resolve("bookmarks.json");
+        ConfigFixture.write(file, "mark.0.path=/a.jpg\nmark.0.bookmark=true\n");
         Bookmarks bookmarks = new Bookmarks(file);
         bookmarks.toggle(dir.resolve("b.jpg"), false);
-        assertTrue(Files.readString(file).contains("schemaVersion=" + Bookmarks.SCHEMA_VERSION));
+        assertEquals(
+                Integer.toString(Bookmarks.SCHEMA_VERSION),
+                ConfigFixture.read(file).getProperty("schemaVersion"));
         Bookmarks again = new Bookmarks(file);
         again.load();
         assertEquals(2, again.all().size());
@@ -134,10 +142,10 @@ class MigrationsTest {
 
     @Test
     void aNewerFileThatCannotBeCopiedIsNotWrittenOver() throws IOException {
-        Path file = dir.resolve("settings.properties");
-        Files.writeString(file, "schemaVersion=99\n");
-        Files.createDirectory(dir.resolve("settings.properties.v99.bak"));
-        Files.writeString(dir.resolve("settings.properties.v99.bak").resolve("in-the-way"), "x");
+        Path file = dir.resolve("settings.json");
+        ConfigFixture.write(file, "schemaVersion=99\n");
+        Files.createDirectory(dir.resolve("settings.json.v99.bak"));
+        Files.writeString(dir.resolve("settings.json.v99.bak").resolve("in-the-way"), "x");
         ConfigFile.Result read = ConfigFile.read(file, Migrations.SETTINGS);
         assertEquals(ConfigFile.Outcome.NEWER, read.outcome());
         assertNull(read.backup());

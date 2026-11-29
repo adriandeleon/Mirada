@@ -21,6 +21,13 @@ Copyright Adobe.
 Licensed under BSD-3-Clause. Unmodified dependency of metadata-extractor.
 Maven: com.adobe.xmp:xmpcore.
 
+Jackson — https://github.com/FasterXML/jackson
+Copyright FasterXML, LLC and the Jackson contributors.
+Licensed under Apache-2.0. jackson-databind, jackson-core and
+jackson-annotations, unmodified, read and write the config files.
+Maven: com.fasterxml.jackson.core:jackson-databind, jackson-core,
+jackson-annotations.
+
 TwelveMonkeys ImageIO — https://github.com/haraldk/TwelveMonkeys
 Copyright Harald Kuhr.
 Licensed under BSD-3-Clause. The WebP, TIFF and PSD readers and the libraries

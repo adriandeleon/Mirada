@@ -25,5 +25,13 @@ module com.mirada {
     requires java.logging;
     requires java.net.http;
 
+    // The config files, JSON read and written as plain classes (PLAT-14, Pauta 6.2.0). Jackson
+    // fills and reads the classes in com.mirada.settings by reflection, so the package is open to
+    // it and to nothing else. The tests run on the class path and cannot see a missing opens.
+    requires com.fasterxml.jackson.databind;
+
+    opens com.mirada.settings to
+            com.fasterxml.jackson.databind;
+
     exports com.mirada;
 }

@@ -40,7 +40,7 @@ class CrossProcessSettingsTest {
 
     @Test
     void aChangeInOneReachesTheOtherWhenItLooksAgain() throws IOException {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Settings one = new Settings(file);
         one.load();
         Settings two = new Settings(file);
@@ -65,7 +65,7 @@ class CrossProcessSettingsTest {
 
     @Test
     void aChangeMadeWithoutLookingFirstKeepsTheOthers() throws IOException {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Settings one = new Settings(file);
         one.load();
         Settings two = new Settings(file);
@@ -90,7 +90,7 @@ class CrossProcessSettingsTest {
      */
     @Test
     void aChangeWrittenOnTheFilesThreadKeepsTheOthersAndTakesThem() {
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Settings one = new Settings(file);
         one.load();
         Settings two = new Settings(file);
@@ -124,15 +124,15 @@ class CrossProcessSettingsTest {
 
     @Test
     void aFileMendedByHandIsReadWhenTheWindowLooksAgain() throws IOException {
-        Path file = dir.resolve("settings.properties");
-        Files.write(file, new byte[] {'m', '=', '\\', 'u', '1'});
+        Path file = dir.resolve("settings.json");
+        Files.writeString(file, "{\"theme\": ");
         Settings settings = new Settings(file);
         settings.load(); // set aside: writable, the defaults
         int[] heard = {0};
         settings.addListener(() -> heard[0]++);
         settings.reloadIfChanged();
         assertEquals(0, heard[0], "a missing file is as it was");
-        Files.writeString(file, "theme=light\n");
+        ConfigFixture.write(file, "theme=light\n");
         settings.reloadIfChanged();
         assertEquals(1, heard[0]);
         assertEquals(Settings.ThemeChoice.LIGHT, settings.theme());

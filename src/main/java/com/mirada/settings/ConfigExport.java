@@ -39,7 +39,8 @@ public final class ConfigExport {
                 && !name.endsWith(".tmp")
                 && !name.startsWith(".")
                 && !relative.startsWith(EditRecovery.FOLDER)
-                && !relative.toString().equals(Session.FILE_NAME);
+                && !relative.toString().equals(Session.FILE_NAME)
+                && !relative.toString().equals("session.properties");
     }
 
     /**

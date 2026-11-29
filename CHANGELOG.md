@@ -55,11 +55,20 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 - **Settings' on/off rows are switches.** Each takes the focus with Tab and flips with Space or
   Enter, and a screen reader calls it a toggle and says whether it is on.
 
+- **Settings and bookmarks are JSON files now; your old ones are converted once.** The config
+  folder holds `settings.json`, `session.json` and `bookmarks.json` in place of the three
+  `.properties` files. The first start finds your `settings.properties` and `bookmarks.properties`,
+  writes the same values as JSON, and keeps each old file beside it as `<name>.properties.bak`, so
+  nothing is lost. The keys in `settings.json` are the ones you know (`"theme" : "dark"`, `"keys.go.next"
+  : "n space"`); each bookmark is one entry of a list. A file that is not valid JSON is set aside as
+  `<name>.json.corrupt.bak` and Mirada starts with the defaults, as before. Import Configuration
+  still takes a zip exported by an older Mirada.
+
 - **Mirada wears Caret & Ink by default.** Follow the System, the default theme, now shows
   Editora's Caret & Ink pair (its teal accent and its grounds), light or dark as the system is.
   Mirada's earlier look is still there as Light and Dark in Settings › Appearance.
 - **Where Mirada was is kept apart from your settings.** The window's place, the open panels, the
-  recent folders and the last zoom are in `session.properties`, beside `settings.properties`, which
+  recent folders and the last zoom are in `session.json`, beside `settings.json`, which
   now holds only your preferences. Your existing window place and recent folders move over on the
   first start. Export Configuration leaves the session out, as it describes this computer.
 

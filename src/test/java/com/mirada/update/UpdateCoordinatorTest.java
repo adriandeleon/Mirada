@@ -40,7 +40,7 @@ class UpdateCoordinatorTest {
 
     @BeforeEach
     void setUp() {
-        settings = new Settings(folder.resolve("settings.properties"));
+        settings = new Settings(folder.resolve("settings.json"));
         // The suite switches the automatic check off; these tests are the one place it is on.
         property = System.getProperty(UpdateCoordinator.PROPERTY);
         System.clearProperty(UpdateCoordinator.PROPERTY);

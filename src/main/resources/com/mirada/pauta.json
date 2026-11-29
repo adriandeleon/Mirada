@@ -9,14 +9,6 @@
       "link": "https://github.com/adriandeleon/Mirada/blob/main/docs/decisions/0007-print-through-the-desktops-dialog.md"
     },
     {
-      "rule": "PLAT-14",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/platform/#plat-14",
-      "kind": "pending",
-      "reason": "Mirada's settings and bookmarks are still stored as properties files, not JSON.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/26"
-    },
-    {
       "rule": "DOCS-03",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/documentation/#docs-03",

@@ -63,7 +63,7 @@ class SameOnEveryOsFxTest {
         for (Os.Kind kind : Os.Kind.values()) {
             Os.override(kind);
             Stage stage = call(Stage::new);
-            Settings settings = new Settings(dir.resolve(kind.name()).resolve("settings.properties"));
+            Settings settings = new Settings(dir.resolve(kind.name()).resolve("settings.json"));
             ViewerWindow window = call(() -> {
                 ViewerWindow made = new ViewerWindow(stage, settings, link -> {});
                 made.show();

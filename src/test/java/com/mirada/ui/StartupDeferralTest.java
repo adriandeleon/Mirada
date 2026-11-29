@@ -83,7 +83,7 @@ class StartupDeferralTest {
         updateCheck = System.getProperty("mirada.updateCheck", "");
         System.setProperty("mirada.updateCheck", "on");
         FxTestSupport.start();
-        Settings settings = new Settings(config.resolve("settings.properties"));
+        Settings settings = new Settings(config.resolve("settings.json"));
         settings.load();
         settings.session().setWindow(new Session.WindowPlace(0, 0, 1000, 760, false));
         // A bookmark already on the image: its badge too waits for the marks to be read.

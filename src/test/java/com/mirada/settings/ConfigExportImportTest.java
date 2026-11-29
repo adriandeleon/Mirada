@@ -11,6 +11,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -43,29 +44,32 @@ class ConfigExportImportTest {
     @Test
     void theExportHoldsTheSettingsAndBookmarksButNotLogsOrBackups() throws IOException {
         Path folder = dir.resolve("config");
-        Settings settings = new Settings(folder.resolve("settings.properties"));
+        Settings settings = new Settings(folder.resolve("settings.json"));
         settings.setTheme(Settings.ThemeChoice.DARK);
-        new Bookmarks(folder.resolve("bookmarks.properties")).toggle(dir.resolve("a.jpg"), false);
+        settings.session().addRecent(dir);
+        new Bookmarks(folder.resolve("bookmarks.json")).toggle(dir.resolve("a.jpg"), false);
         for (String name : List.of(
                 "mirada-session.log",
                 "mirada-session.prev.log",
-                "settings.properties.corrupt.bak",
-                "settings.properties.v9.bak",
-                "bookmarks.properties.tmp",
+                "settings.json.corrupt.bak",
+                "settings.json.v9.bak",
+                "settings.properties.bak",
+                "session.properties",
+                "bookmarks.json.tmp",
                 ".lock")) Files.writeString(folder.resolve(name), "x");
         Path zip = dir.resolve("out.zip");
 
         assertEquals(2, ConfigExport.export(folder, zip));
         Map<String, String> entries = entries(zip);
-        assertEquals(List.of("bookmarks.properties", "settings.properties"), new ArrayList<>(entries.keySet()));
-        assertTrue(entries.get("settings.properties").contains("theme=dark"));
-        assertTrue(entries.get("settings.properties").contains("schemaVersion=" + Settings.SCHEMA_VERSION));
+        assertEquals(List.of("bookmarks.json", "settings.json"), new ArrayList<>(entries.keySet()));
+        assertTrue(entries.get("settings.json").contains("\"theme\" : \"dark\""));
+        assertTrue(entries.get("settings.json").contains("\"schemaVersion\" : " + Settings.SCHEMA_VERSION));
     }
 
     @Test
     void aZipSavedIntoTheFolderItselfIsNotPutInsideItself() throws IOException {
         Path folder = dir.resolve("config");
-        new Settings(folder.resolve("settings.properties")).setKeepZoom(true);
+        new Settings(folder.resolve("settings.json")).setKeepZoom(true);
         Path zip = folder.resolve("backup.zip");
         assertEquals(1, ConfigExport.export(folder, zip));
         assertEquals(0, ConfigExport.export(dir.resolve("none"), dir.resolve("empty.zip")));
@@ -73,7 +77,7 @@ class ConfigExportImportTest {
 
     @Test
     void whatIsExportedImportsBackWhole() throws IOException {
-        Path from = dir.resolve("from").resolve("settings.properties");
+        Path from = dir.resolve("from").resolve("settings.json");
         Settings settings = new Settings(from);
         settings.setTheme(Settings.ThemeChoice.LIGHT);
         settings.setSorting(new Sorting(Sorting.By.SIZE, true));
@@ -82,7 +86,7 @@ class ConfigExportImportTest {
         Path zip = dir.resolve("config.zip");
         ConfigExport.export(from.getParent(), zip);
 
-        Path to = dir.resolve("to").resolve("settings.properties");
+        Path to = dir.resolve("to").resolve("settings.json");
         ConfigImport.Scan scan = ConfigImport.read(zip);
         assertEquals(EnumSet.allOf(ConfigImport.Part.class), scan.available());
         assertEquals(EnumSet.allOf(ConfigImport.Part.class), ConfigImport.apply(scan, to, scan.available()));
@@ -97,14 +101,16 @@ class ConfigExportImportTest {
     }
 
     @Test
-    void onlyTheTickedPartsAreReplaced() throws Exception {
-        Path here = dir.resolve("here").resolve("settings.properties");
+    void onlyTheTickedPartsAreReplacedFromAnOldExportOfPropertiesFiles() throws Exception {
+        Path here = dir.resolve("here").resolve("settings.json");
         Settings settings = new Settings(here);
         settings.setTheme(Settings.ThemeChoice.DARK);
         settings.setKeymap("cua");
         settings.session().setWindow(new Session.WindowPlace(10, 20, 1234, 800, false));
         settings.session().addRecent(dir);
-        Files.writeString(here, Files.readString(here) + "keys.go.next=n\n");
+        java.util.Properties held = ConfigFixture.read(here);
+        held.setProperty("keys.go.next", "n");
+        ConfigFixture.write(here, held);
         Bookmarks marks = new Bookmarks(Bookmarks.fileBeside(here));
         marks.toggle(dir.resolve("mine.jpg"), false);
 
@@ -140,8 +146,34 @@ class ConfigExportImportTest {
     }
 
     @Test
+    void aJsonExportIsReadAsItIsWritten() throws Exception {
+        Path zip = zip(Map.of(
+                "settings.json",
+                "{\"schemaVersion\": 5, \"theme\": \"light\", \"keymap\": \"emacs\", \"recent.0\": \"/elsewhere\","
+                        + " \"window.bounds\": \"0,0,500,500\", \"slideshow.seconds\": 9}",
+                "bookmarks.json",
+                "{\"schemaVersion\": 3, \"marks\": [{\"path\": \"/theirs.jpg\", \"note\": \"theirs\"}]}",
+                "settings.properties",
+                "theme=dark\n"));
+        ConfigImport.Scan scan = ConfigImport.read(zip);
+        assertEquals("light", scan.settings().getProperty("theme"), "the JSON wins over an old file beside it");
+        assertEquals("9", scan.settings().getProperty("slideshow.seconds"));
+        assertEquals(EnumSet.allOf(ConfigImport.Part.class), scan.available());
+
+        Path here = dir.resolve("here").resolve("settings.json");
+        ConfigImport.apply(scan, here, EnumSet.allOf(ConfigImport.Part.class));
+        Properties written = ConfigFixture.read(here);
+        assertEquals(Integer.toString(Settings.SCHEMA_VERSION), written.getProperty("schemaVersion"));
+        assertEquals("light", written.getProperty("theme"));
+        assertNull(written.getProperty("recent.0"), "this computer's own state is never imported");
+        assertNull(written.getProperty("window.bounds"));
+        Bookmarks marks = new Bookmarks(Bookmarks.fileBeside(here));
+        assertEquals("theirs", marks.note(Path.of("/theirs.jpg")));
+    }
+
+    @Test
     void theListenersHearAnImport() throws IOException {
-        Path here = dir.resolve("settings.properties");
+        Path here = dir.resolve("settings.json");
         Settings settings = new Settings(here);
         int[] heard = {0};
         settings.addListener(() -> heard[0]++);
@@ -174,6 +206,12 @@ class ConfigExportImportTest {
         assertRefused(ConfigImport.Refused.Reason.NOT_A_ZIP, notZip);
         assertRefused(ConfigImport.Refused.Reason.NOT_AN_EXPORT, zip(Map.of("a.properties", "x=1")));
         assertRefused(ConfigImport.Refused.Reason.NOT_AN_EXPORT, zip(Map.of("settings.properties", "m=\\u1")));
+        assertRefused(ConfigImport.Refused.Reason.NOT_AN_EXPORT, zip(Map.of("settings.json", "{\"theme\": ")));
+        assertRefused(
+                ConfigImport.Refused.Reason.NOT_AN_EXPORT,
+                zip(Map.of("settings.json", "{}", "bookmarks.json", "{\"marks\": 3}")));
+        assertRefused(
+                ConfigImport.Refused.Reason.NEWER_VERSION, zip(Map.of("settings.json", "{\"schemaVersion\": 999}")));
         assertRefused(
                 ConfigImport.Refused.Reason.UNSAFE_PATH,
                 zip(Map.of("settings.properties", "theme=dark", "../evil", "x")));

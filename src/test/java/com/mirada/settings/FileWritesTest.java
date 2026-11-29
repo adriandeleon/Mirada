@@ -105,7 +105,7 @@ class FileWritesTest {
     @Test
     void settingsWrittenInTheBackgroundAreWrittenOnceTheThreadRuns(@TempDir Path dir) {
         Held thread = new Held();
-        Path file = dir.resolve("settings.properties");
+        Path file = dir.resolve("settings.json");
         Settings settings = new Settings(file);
         settings.writeOn(new FileWrites(thread));
         settings.setKeepZoom(true);

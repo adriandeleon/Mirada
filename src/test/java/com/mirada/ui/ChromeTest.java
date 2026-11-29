@@ -137,7 +137,7 @@ class ChromeTest {
     void theStatusBarsPartsOpenTheMessageLogAndTheRelease() throws Exception {
         MessageLog messages = new MessageLog();
         UpdateCoordinator updates = new UpdateCoordinator(
-                new Settings(dir.resolve("settings.properties")),
+                new Settings(dir.resolve("settings.json")),
                 version -> new UpdateService.Outcome(null, null),
                 (delay, task) -> {},
                 Runnable::run,

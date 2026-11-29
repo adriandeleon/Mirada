@@ -4,14 +4,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
-import java.io.Writer;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.EnumSet;
 import java.util.Properties;
 import java.util.Set;
@@ -29,13 +26,14 @@ import static com.mirada.i18n.Messages.tr;
  * config folder stays as it is.
  *
  * <p>A zip is refused before anything is written when it is not a zip, has no {@code
- * settings.properties} at its root, names a path outside the folder, holds an entry or a total over
+ * settings.json} (or, from Mirada 0.1 to 0.4, {@code settings.properties}) at its root, names a path outside the folder, holds an entry or a total over
  * the limits below, has a file that will not decode, or was written by a newer Mirada. Sizes are
  * counted as the entries inflate, not taken from the zip's own headers. What is this computer's own
  * (the window's place, the recent folders, the last update check) is never imported.
  *
  * <p>No JavaFX, so it runs off the FX thread; the javafx-app-template's {@code ConfigImport} for
- * Mirada's two properties files.
+ * Mirada's two files. A zip an older Mirada exported holds {@code .properties} files: read the old way,
+ * brought forward, and written here as JSON.
  */
 public final class ConfigImport {
 
@@ -52,7 +50,7 @@ public final class ConfigImport {
         PREFERENCES("import.part.preferences", "import.part.preferences.inSentence"),
         /** The keymap, the user's own keys and the palette's. */
         KEYS("import.part.keys", "import.part.keys.inSentence"),
-        /** {@code bookmarks.properties}: every bookmark and note. */
+        /** {@code bookmarks.json}: every bookmark and note. */
         BOOKMARKS("import.part.bookmarks", "import.part.bookmarks.inSentence");
 
         private final String labelKey;
@@ -126,7 +124,7 @@ public final class ConfigImport {
     private ConfigImport() {}
 
     /**
-     * The part a {@code settings.properties} key belongs to, or null for this computer's own: the
+     * The part a settings key belongs to, or null for this computer's own: the
      * window's place, the recent folders, the last update check, the file's version.
      */
     static @Nullable Part partOf(String key) {
@@ -140,6 +138,8 @@ public final class ConfigImport {
     public static Scan read(Path zip) throws IOException {
         byte[] settings = null;
         byte[] bookmarks = null;
+        byte[] oldSettings = null;
+        byte[] oldBookmarks = null;
         long total = 0;
         int entries = 0;
         boolean sawEntry = false;
@@ -156,20 +156,44 @@ public final class ConfigImport {
                 if (total > MAX_TOTAL_BYTES) throw new Refused(Refused.Reason.TOO_LARGE, "total");
                 if (name.equals(Settings.FILE_NAME)) settings = bytes;
                 else if (name.equals(Bookmarks.FILE_NAME)) bookmarks = bytes;
+                else if (name.equals(OLD_SETTINGS)) oldSettings = bytes;
+                else if (name.equals(OLD_BOOKMARKS)) oldBookmarks = bytes;
                 // Anything else is a newer Mirada's file this one has no use for.
             }
         } catch (ZipException e) {
             throw new Refused(Refused.Reason.NOT_A_ZIP, String.valueOf(e.getMessage()));
         }
         if (!sawEntry) throw new Refused(Refused.Reason.NOT_A_ZIP, "");
-        if (settings == null) throw new Refused(Refused.Reason.NOT_AN_EXPORT, "no " + Settings.FILE_NAME);
-        return new Scan(
-                checked(settings, Migrations.SETTINGS),
-                bookmarks == null ? null : checked(bookmarks, Migrations.BOOKMARKS));
+        // A zip with both is a hand-made one: its JSON is the newer.
+        Properties settingsRead;
+        if (settings != null) settingsRead = checked(settings, Migrations.SETTINGS);
+        else if (oldSettings != null) settingsRead = checkedOld(oldSettings, Migrations.SETTINGS);
+        else throw new Refused(Refused.Reason.NOT_AN_EXPORT, "no " + Settings.FILE_NAME);
+        Properties bookmarksRead = bookmarks != null
+                ? checked(bookmarks, Migrations.BOOKMARKS)
+                : oldBookmarks != null ? checkedOld(oldBookmarks, Migrations.BOOKMARKS) : null;
+        return new Scan(settingsRead, bookmarksRead);
     }
 
-    /** One file of the zip, decoded and brought forward; refused when it will not or is too new. */
+    /** {@code settings.properties}, as a zip of Mirada 0.1 to 0.4 holds the settings. */
+    static final String OLD_SETTINGS = "settings.properties";
+
+    /** {@code bookmarks.properties}, as a zip of Mirada 0.3 and 0.4 holds the bookmarks. */
+    static final String OLD_BOOKMARKS = "bookmarks.properties";
+
+    /** One JSON file of the zip, decoded and brought forward; refused when it will not or is too new. */
     private static Properties checked(byte[] bytes, Migrations.Schema schema) throws Refused {
+        Properties properties;
+        try {
+            properties = ConfigJson.decode(bytes, schema.shape());
+        } catch (IOException e) {
+            throw new Refused(Refused.Reason.NOT_AN_EXPORT, schema.file());
+        }
+        return forward(properties, schema);
+    }
+
+    /** One {@code .properties} file of an older Mirada's zip, read the old way and brought forward. */
+    private static Properties checkedOld(byte[] bytes, Migrations.Schema schema) throws Refused {
         Properties properties = new Properties();
         try {
             String text = StandardCharsets.UTF_8
@@ -182,6 +206,11 @@ public final class ConfigImport {
         } catch (IOException e) {
             throw new Refused(Refused.Reason.NOT_AN_EXPORT, schema.file()); // a StringReader does not fail
         }
+        return forward(properties, schema);
+    }
+
+    /** {@code properties} brought to {@code schema}'s version; refused when they are newer. */
+    private static Properties forward(Properties properties, Migrations.Schema schema) throws Refused {
         int version = Migrations.versionOf(properties);
         if (version > schema.version()) throw new Refused(Refused.Reason.NEWER_VERSION, schema.file() + " " + version);
         return Migrations.migrate(properties, schema);
@@ -189,8 +218,8 @@ public final class ConfigImport {
 
     /**
      * Replaces the ticked {@code parts} of the config folder that holds {@code settingsFile} with the
-     * zip's: in {@code settings.properties} the keys of each ticked part (those of the part the zip
-     * lacks are removed, the other parts' kept as they are here), and {@code bookmarks.properties}
+     * zip's: in {@code settings.json} the keys of each ticked part (those of the part the zip
+     * lacks are removed, the other parts' kept as they are here), and {@code bookmarks.json}
      * whole. Returns the parts replaced. The live {@link Settings} and {@link Bookmarks} must then
      * {@code reload()}.
      */
@@ -202,17 +231,13 @@ public final class ConfigImport {
             Properties current =
                     ConfigFile.read(settingsFile, Migrations.SETTINGS).properties();
             Properties merged = merged(current, scan.settings(), settingsParts);
-            write(settingsFile, merged, Settings.SCHEMA_VERSION, "Mirada settings, imported.");
+            ConfigFile.writeOrThrow(settingsFile, merged, Migrations.SETTINGS);
             Set<Part> available = scan.available();
             for (Part part : settingsParts) if (available.contains(part)) done.add(part);
         }
         Properties bookmarks = scan.bookmarks();
         if (parts.contains(Part.BOOKMARKS) && bookmarks != null) {
-            write(
-                    Bookmarks.fileBeside(settingsFile),
-                    bookmarks,
-                    Bookmarks.SCHEMA_VERSION,
-                    "Mirada's bookmarks and notes, imported.");
+            ConfigFile.writeOrThrow(Bookmarks.fileBeside(settingsFile), bookmarks, Migrations.BOOKMARKS);
             done.add(Part.BOOKMARKS);
         }
         return done;
@@ -251,23 +276,5 @@ public final class ConfigImport {
             out.write(buffer, 0, n);
         }
         return out.toByteArray();
-    }
-
-    /** Writes {@code properties} at {@code version} through a temporary file and a move. */
-    private static void write(Path file, Properties properties, int version, String comment) throws IOException {
-        Properties out = new Properties();
-        out.putAll(properties);
-        out.setProperty(Migrations.VERSION_KEY, Integer.toString(version));
-        Path folder = file.toAbsolutePath().getParent();
-        if (folder != null) Files.createDirectories(folder);
-        Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-        try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-            out.store(writer, comment);
-        }
-        try {
-            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
-        }
     }
 }
