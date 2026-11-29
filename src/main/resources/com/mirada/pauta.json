@@ -41,14 +41,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/28"
     },
     {
-      "rule": "QUAL-05",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/quality/#qual-05",
-      "kind": "pending",
-      "reason": "Whether some menu rows are available is decided inside the window rather than by tested rules.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/29"
-    },
-    {
       "rule": "QUAL-07",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/quality/#qual-07",
