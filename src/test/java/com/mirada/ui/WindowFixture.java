@@ -171,13 +171,6 @@ final class WindowFixture implements AutoCloseable {
                 .toList());
     }
 
-    /**
-     * Answers the next dialog to show (a confirmation, Rename, a note) as the user would: {@code how}
-     * acts on its pane, on the FX thread, while the code that showed it waits in showAndWait. Called
-     * before the command that shows it, as that command does not return until it is answered. The
-     * first dialog showing at a pulse is answered there, inside showAndWait's loop; the thread
-     * returned ends once it has, or after 20 seconds unanswered, and throws what {@code how} threw.
-     */
     /** The answerers still waiting, each stopped by {@link #stopAnswering} as its test ends. */
     private static final java.util.Set<javafx.animation.AnimationTimer> WAITING =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -193,6 +186,13 @@ final class WindowFixture implements AutoCloseable {
         });
     }
 
+    /**
+     * Answers the next dialog to show (a confirmation, Rename, a note) as the user would: {@code how}
+     * acts on its pane, on the FX thread, while the code that showed it waits in showAndWait. Called
+     * before the command that shows it, as that command does not return until it is answered. The
+     * first dialog showing at a pulse is answered there, inside showAndWait's loop; the thread
+     * returned ends once it has, or after 20 seconds unanswered, and throws what {@code how} threw.
+     */
     static Thread answerNextDialog(Consumer<DialogPane> how) {
         CompletableFuture<@Nullable Void> answered = new CompletableFuture<>();
         // Looked for on every pulse, which go on inside a dialog's own event loop (showAndWait):
