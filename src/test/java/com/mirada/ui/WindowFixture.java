@@ -181,23 +181,26 @@ final class WindowFixture implements AutoCloseable {
      */
     static Thread answerNextDialog(Consumer<DialogPane> how) {
         CompletableFuture<@Nullable Void> answered = new CompletableFuture<>();
+        // Set by the first dialog to show, so a second window showing at once is not answered too.
+        java.util.concurrent.atomic.AtomicBoolean claimed = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable[] answer = new Runnable[1];
         ListChangeListener<Window> watch = new ListChangeListener<>() {
             @Override
             public void onChanged(Change<? extends Window> change) {
                 while (change.next()) {
                     for (Window window : change.getAddedSubList()) {
-                        if (dialogOf(window) != null) {
-                            Window.getWindows().removeListener(this);
-                            // A window joins the list before it is shown, and its field takes the
-                            // focus only as it shows (on macOS, measurably later): answer then, so
-                            // what is typed reaches the field.
-                            if (window.isShowing()) Platform.runLater(answer[0]);
-                            else
-                                window.addEventHandler(
-                                        javafx.stage.WindowEvent.WINDOW_SHOWN, e -> Platform.runLater(answer[0]));
-                            return;
-                        }
+                        // A window joins the list before it shows, and only a showing one is a
+                        // dialog to answer (dialogOf): look again once it has shown, when its
+                        // field has the focus too.
+                        ListChangeListener<Window> self = this;
+                        Runnable check = () -> {
+                            if (answered.isDone() || dialogOf(window) == null || !claimed.compareAndSet(false, true))
+                                return;
+                            Window.getWindows().removeListener(self);
+                            Platform.runLater(answer[0]);
+                        };
+                        if (window.isShowing()) check.run();
+                        else window.addEventHandler(javafx.stage.WindowEvent.WINDOW_SHOWN, e -> check.run());
                     }
                 }
             }
@@ -206,6 +209,7 @@ final class WindowFixture implements AutoCloseable {
             DialogPane pane = showingDialog();
             if (pane == null) {
                 // Closed before it was answered: wait for the next.
+                claimed.set(false);
                 Window.getWindows().addListener(watch);
                 return;
             }
