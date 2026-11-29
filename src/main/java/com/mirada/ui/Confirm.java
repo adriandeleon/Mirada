@@ -84,6 +84,41 @@ final class Confirm {
     }
 
     /**
+     * Settings' list of keys (KBD-12): {@code key}, recorded for {@code to}, runs {@code from} now; it
+     * moves, and {@code from} keeps its other keys.
+     */
+    static Question reassignKey(String key, String from, String to) {
+        return new Question(
+                tr("confirm.reassignKey.title"),
+                tr("confirm.reassignKey.header", key, to),
+                tr("confirm.reassignKey.message", key, from),
+                tr("confirm.reassignKey.action"));
+    }
+
+    /**
+     * Settings' list of keys: {@code command}'s own keys, {@code keys}, give way to the keymap's;
+     * {@code taken} has a line for each key that comes back from another command.
+     */
+    static Question resetKeys(String command, String keys, java.util.List<String> taken) {
+        StringBuilder message = new StringBuilder(tr("confirm.resetKeys.message", keys));
+        for (String line : taken) message.append('\n').append(line);
+        return new Question(
+                tr("confirm.resetKeys.title"),
+                tr("confirm.resetKeys.header", command),
+                message.toString(),
+                tr("confirm.resetKeys.action"));
+    }
+
+    /** Settings' list of keys: every key of {@code command}, {@code keys}, some of them the user's, goes. */
+    static Question removeKeys(String command, String keys) {
+        return new Question(
+                tr("confirm.removeKeys.title"),
+                tr("confirm.removeKeys.header", command),
+                tr("confirm.removeKeys.message", keys),
+                tr("confirm.removeKeys.action"));
+    }
+
+    /**
      * The answers to a question: its action, Save where saving is an option (CONF-05), or Cancel,
      * which Escape, the window's close button and anything else but the other two are.
      */

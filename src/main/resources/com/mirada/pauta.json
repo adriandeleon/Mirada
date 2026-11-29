@@ -49,14 +49,6 @@
       "link": "https://github.com/adriandeleon/Mirada/issues/30"
     },
     {
-      "rule": "KBD-12",
-      "level": "SHOULD",
-      "url": "https://pauta-project.dev/6.2.0/keyboard/#kbd-12",
-      "kind": "pending",
-      "reason": "Settings has no keymap editor that lists every command with its keys.",
-      "link": "https://github.com/adriandeleon/Mirada/issues/30"
-    },
-    {
       "rule": "ACC-07",
       "level": "SHOULD",
       "url": "https://pauta-project.dev/6.2.0/accessibility/#acc-07",

@@ -125,6 +125,7 @@ final class Availability {
                     CLEAR_DEBUG_LOG,
                     DOCTOR,
                     COPY_DOCTOR,
+                    EDIT_KEYS,
                     REPORT_PROBLEM,
                     CHECK_FOR_UPDATES,
                     OPEN_RELEASE,

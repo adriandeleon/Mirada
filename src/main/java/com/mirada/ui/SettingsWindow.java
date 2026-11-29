@@ -30,6 +30,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -69,7 +70,7 @@ final class SettingsWindow {
     private final ScrollPane scroll = new ScrollPane();
     private final Map<Page, VBox> pages = new EnumMap<>(Page.class);
     /** Each row's node, by row; and each card, by page and heading. */
-    private final Map<Row, HBox> rowNodes = new HashMap<>();
+    private final Map<Row, Pane> rowNodes = new HashMap<>();
     /** The descriptions that name a command's chord, written again when the keys change (KBD-13). */
     private final Map<Row, Label> keyed = new HashMap<>();
 
@@ -79,6 +80,13 @@ final class SettingsWindow {
 
     /** Takes the next key pressed while "Add a key…" waits for one; null otherwise. */
     private @Nullable EventHandler<KeyEvent> recording;
+    /** What a recording given up does: Escape, the window closed, or another recording begun. */
+    private @Nullable Runnable recordingCancelled;
+    /** Whether the recording is the palette's, whose label then says to press a key. */
+    private boolean recordingPalette;
+
+    /** The list of every command and its keys (KBD-12), on the Keys page. */
+    private final KeymapEditor keymapEditor;
 
     private final Label paletteKeys = new Label();
     private final Button addKey = new Button(tr("settings.addKey"));
@@ -200,6 +208,8 @@ final class SettingsWindow {
         VBox paletteControl = UiZoom.vbox(6, paletteKeys, keyButtons);
         paletteControl.setAlignment(Pos.CENTER_RIGHT);
 
+        keymapEditor = new KeymapEditor(settings, this::record, () -> stage);
+
         Label folder = new Label(String.valueOf(settings.file().toAbsolutePath().getParent()));
         folder.getStyleClass().add("info-label");
         Button export = new Button(tr("settings.export"));
@@ -230,11 +240,13 @@ final class SettingsWindow {
                 Map.entry(Command.UI_ZOOM, uiZoom),
                 Map.entry(Command.KEYMAP, keymap),
                 Map.entry(Command.PALETTE_KEYS, paletteControl),
+                Map.entry(Command.EDIT_KEYS, keymapEditor.node()),
                 Map.entry(Command.EXPORT_CONFIG, backup));
 
         // The same settings change from the palette, the keyboard and the menus; follow them.
         settings.addListener(() -> {
-            if (recording == null) paletteKeys.setText(shownKeys(settings));
+            if (!recordingPalette) paletteKeys.setText(shownKeys(settings));
+            keymapEditor.refresh();
             theme.setValue(settings.theme());
             language.setValue(Messages.available().containsKey(settings.language()) ? settings.language() : "");
             thumbnails.setSelected(settings.startWithThumbnails());
@@ -267,13 +279,19 @@ final class SettingsWindow {
                 List<Node> rows = new ArrayList<>();
                 for (Row row : card.getValue()) {
                     Node control = Objects.requireNonNull(controls.get(row.command()), row.title());
-                    HBox node = row(row.title(), row.description(), control);
+                    Pane node = row.command() == Command.EDIT_KEYS
+                            ? wideRow(row.title(), row.description(), control)
+                            : row(row.title(), row.description(), control);
                     rowNodes.put(row, node);
                     if (SettingsPages.TOGGLED_BY.containsKey(row.descriptionKey()))
                         keyed.put(row, (Label) ((VBox) node.getChildren().getFirst())
                                 .getChildren()
                                 .get(1));
-                    visibleText.put(row, visibleText(control));
+                    visibleText.put(
+                            row,
+                            row.command() == Command.EDIT_KEYS
+                                    ? visibleText(control) + KeymapEditor.searchText()
+                                    : visibleText(control));
                     rows.add(node);
                 }
                 body.getChildren().add(group(card.getKey(), rows));
@@ -322,12 +340,7 @@ final class SettingsWindow {
             else stage.hide();
         });
         stage.setScene(scene);
-        stage.setOnHidden(e -> {
-            if (recording != null) {
-                stopRecording();
-                paletteKeys.setText(shownKeys(settings));
-            }
-        });
+        stage.setOnHidden(e -> cancelRecording());
         sidebar.getSelectionModel().select(Page.GENERAL);
     }
 
@@ -354,6 +367,12 @@ final class SettingsWindow {
     void recordPaletteKey(Window from) {
         show(from, Page.KEYS);
         recordKey();
+    }
+
+    /** The palette's Customize Keys…: the Keys page, the cursor in the list of commands' filter. */
+    void editKeys(Window from) {
+        show(from, Page.KEYS);
+        keymapEditor.focusFilter();
     }
 
     private void showPage(Page shown) {
@@ -385,32 +404,67 @@ final class SettingsWindow {
             card.setVisible(!first);
             card.setManaged(!first);
         }
+        // Found by a command's name only, the list of keys shows those commands.
+        Row keysRow = keymapEditorRow();
+        keymapEditor.searched(
+                query,
+                !query.isBlank()
+                        && found.rows().contains(keysRow)
+                        && SettingsSearch.score(query, keysRow.entry(visibleText(keymapEditor.node()))) == 0);
         Page best = found.best();
         if (best != null) sidebar.getSelectionModel().select(best);
         sidebar.refresh();
     }
 
     private void recordKey() {
-        if (recording != null) return;
+        if (recordingPalette) return;
+        record(
+                token -> {
+                    settings.setPaletteKeys(PaletteChords.toggled(settings.paletteKeys(), token));
+                    paletteKeys.setText(shownKeys(settings));
+                },
+                () -> paletteKeys.setText(shownKeys(settings)));
+        recordingPalette = true;
         paletteKeys.setText(tr("settings.pressAKey"));
-        EventHandler<KeyEvent> take = key -> {
+    }
+
+    /**
+     * Takes the next key pressed anywhere in the window for {@code take}, as a {@link KeyChord}
+     * token; Escape, closing the window or another recording begun runs {@code cancel} instead.
+     */
+    private void record(Consumer<String> take, Runnable cancel) {
+        cancelRecording();
+        EventHandler<KeyEvent> filter = key -> {
             String token = KeyChord.of(key);
             if (token == null) return; // Ctrl or Shift on its own: wait for the key it goes with
             key.consume();
             stopRecording();
-            if (!token.equals("escape")) {
-                settings.setPaletteKeys(PaletteChords.toggled(settings.paletteKeys(), token));
-            }
-            paletteKeys.setText(shownKeys(settings));
+            if (token.equals("escape")) cancel.run();
+            else take.accept(token);
         };
-        recording = take;
-        stage.getScene().addEventFilter(KeyEvent.KEY_PRESSED, take);
+        recording = filter;
+        recordingCancelled = cancel;
+        stage.getScene().addEventFilter(KeyEvent.KEY_PRESSED, filter);
+    }
+
+    private void cancelRecording() {
+        Runnable cancel = recordingCancelled;
+        if (recording == null || cancel == null) return;
+        stopRecording();
+        cancel.run();
     }
 
     private void stopRecording() {
         EventHandler<KeyEvent> take = recording;
         if (take != null) stage.getScene().removeEventFilter(KeyEvent.KEY_PRESSED, take);
         recording = null;
+        recordingCancelled = null;
+        recordingPalette = false;
+    }
+
+    private static Row keymapEditorRow() {
+        for (Row row : SettingsPages.ROWS) if (row.command() == Command.EDIT_KEYS) return row;
+        throw new IllegalStateException("no row for " + Command.EDIT_KEYS.id());
     }
 
     /** The palette's keys as the platform writes keys. */
@@ -514,9 +568,27 @@ final class SettingsWindow {
         return row;
     }
 
+    /**
+     * A row whose control is too wide to stand beside its words: the words, then the control under
+     * them across the card.
+     */
+    private static VBox wideRow(String name, String description, Node control) {
+        Label label = new Label(name);
+        label.getStyleClass().add("info-value");
+        Label detail = new Label(description);
+        detail.getStyleClass().add("info-label");
+        detail.setWrapText(true);
+        detail.setMinHeight(Region.USE_PREF_SIZE);
+        VBox words = UiZoom.vbox(2, label, detail);
+        VBox row = UiZoom.vbox(10, words, control);
+        row.getStyleClass().add("info-row");
+        return row;
+    }
+
     /** The descriptions that name a chord, from the keys now (KBD-13): the keymap or the user's keys changed. */
     void refreshKeys() {
         keyed.forEach((row, label) -> label.setText(row.description()));
+        keymapEditor.refresh();
     }
 
     /** Its stage, closed with the viewer's. */
@@ -528,6 +600,10 @@ final class SettingsWindow {
 
     TextField search() {
         return search;
+    }
+
+    KeymapEditor keymapEditor() {
+        return keymapEditor;
     }
 
     ListView<Page> sidebar() {

@@ -1348,6 +1348,7 @@ public final class ViewerWindow {
                     UI_ZOOM_RESET,
                     PALETTE_KEYS,
                     RESET_PALETTE_KEYS,
+                    EDIT_KEYS,
                     CHECK_DAILY,
                     TITLE_BAR_MENUS,
                     EXPORT_CONFIG,

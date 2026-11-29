@@ -10,6 +10,12 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Added
 
+- **Every command's keys can be changed in Settings.** Settings → Keys lists every command with
+  its group and its keys, and finds one by name or by key (Customize Keys… in the palette opens it).
+  Choose a command, then Add a key and press it, or take its keys away with No keys; Default puts
+  the keymap's back. A key another command already has is named, there and in that command's row,
+  and moves to the new command only once you say so; the other command keeps its other keys.
+
 - **The editor has a right-click menu.** A right-click on the picture you are cropping, the Menu
   key or Shift+F10 opens the editor's tools (turn, flip, the next shape, Undo, Redo, Reset), then
   Save and Cancel. A right-click no longer drags the crop box.

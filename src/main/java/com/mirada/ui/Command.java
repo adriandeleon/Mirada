@@ -98,6 +98,8 @@ enum Command {
     PALETTE_KEYS("settings.paletteKeys", "shortcut keys bindings palette"),
     /** Settings' Default button beside the palette's keys (KBD-01): the keys it opens with at first. */
     RESET_PALETTE_KEYS("settings.resetPaletteKeys", "default shortcut keys bindings palette restore"),
+    /** Settings' list of every command and its keys (KBD-12): give a command a key, or take one away. */
+    EDIT_KEYS("settings.editKeys", "shortcuts bindings keymap chords rebind record customise customize conflicts"),
     CHECK_DAILY("settings.checkForUpdatesDaily", "automatic update version network release"),
     /** The menu bar in the title bar, or under the system's (WIN-03): takes effect at the next start. */
     TITLE_BAR_MENUS("settings.titleBarMenus", "menu bar header title frame decorated window chrome"),
@@ -455,6 +457,7 @@ enum Command {
                     UI_ZOOM,
                     PALETTE_KEYS,
                     RESET_PALETTE_KEYS,
+                    EDIT_KEYS,
                     CHECK_DAILY,
                     TITLE_BAR_MENUS,
                     EXPORT_CONFIG,

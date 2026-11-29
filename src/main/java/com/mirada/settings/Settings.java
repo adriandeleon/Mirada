@@ -318,10 +318,24 @@ public final class Settings {
         Map<String, String> out = new TreeMap<>();
         for (String name : properties.stringPropertyNames()) {
             if (!name.startsWith(KEYS) || name.length() == KEYS.length()) continue;
-            String value = properties.getProperty(name, "").trim();
-            out.put(name.substring(KEYS.length()), value.isEmpty() ? "" : String.join(" ", value.split("[\\s,]+")));
+            out.put(name.substring(KEYS.length()), collapsed(properties.getProperty(name, "")));
         }
         return Collections.unmodifiableMap(out);
+    }
+
+    /** {@link #keysOf(Properties)} for keys given by id: sorted, collapsed, blank ids dropped. Pure. */
+    static Map<String, String> keysOf(Map<String, String> keys) {
+        Map<String, String> out = new TreeMap<>();
+        keys.forEach((id, value) -> {
+            if (!id.isBlank()) out.put(id.trim(), collapsed(value));
+        });
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** Keys written with spaces or commas between them, as single spaces; blank stays blank. */
+    private static String collapsed(String value) {
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? "" : String.join(" ", trimmed.split("[\\s,]+"));
     }
 
     static int slideshowSecondsOf(@Nullable String value) {
@@ -486,10 +500,21 @@ public final class Settings {
 
     /**
      * The user's own keys by command id, as chord tokens separated by spaces, blank for none: the
-     * layer over the keymap. Edited in the file; sorted by id.
+     * layer over the keymap. Edited in Settings' list of commands (KBD-12) or in the file; sorted by id.
      */
     public Map<String, String> keys() {
         return keys;
+    }
+
+    /**
+     * The user's own keys by command id, replacing every {@code keys.<id>} line: a command left out
+     * follows the keymap again, and a blank one has no keys.
+     */
+    public void setKeys(Map<String, String> value) {
+        Map<String, String> next = keysOf(value);
+        if (next.equals(keys)) return;
+        keys = next;
+        changed();
     }
 
     public void setSorting(Sorting value) {

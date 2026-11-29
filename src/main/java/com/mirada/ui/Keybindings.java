@@ -37,6 +37,9 @@ import org.jspecify.annotations.Nullable;
 final class Keybindings {
 
     private final Map<Command, List<KeyCombination>> chords = new EnumMap<>(Command.class);
+    /** Each command's keys as canonical tokens, in the order of {@link #chords}: what Settings edits. */
+    private final Map<Command, List<String>> tokensBound = new EnumMap<>(Command.class);
+
     private final Map<Command.Context, Map<String, Command>> byToken = new EnumMap<>(Command.Context.class);
     private final Map<Command.Context, Map<KeyCombination, Command>> byCharacter = new EnumMap<>(Command.Context.class);
     /** A list overlay's moves ({@link Keymap#lists}): each token and the {@code nav.*} id it is bound to. */
@@ -92,6 +95,7 @@ final class Keybindings {
     /** Binds what is still free of {@code keys} where {@code command} works; the first bound is the one shown. */
     private void bind(Command command, List<String> keys) {
         List<KeyCombination> bound = new ArrayList<>();
+        List<String> boundTokens = new ArrayList<>();
         for (String key : keys) {
             String token = canonical(key);
             if (token == null) continue;
@@ -105,8 +109,10 @@ final class Keybindings {
                 continue;
             }
             bound.add(combination);
+            boundTokens.add(token);
         }
         chords.put(command, List.copyOf(bound));
+        tokensBound.put(command, List.copyOf(boundTokens));
     }
 
     /** Binds what is still free of {@code keys} to the list move {@code id}. */
@@ -184,6 +190,11 @@ final class Keybindings {
     /** Every key bound to {@code command}, the one to show first; empty for none. */
     List<KeyCombination> chords(Command command) {
         return chords.getOrDefault(command, List.of());
+    }
+
+    /** Every key bound to {@code command} as a canonical {@link KeyChord} token, the one shown first. */
+    List<String> tokens(Command command) {
+        return tokensBound.getOrDefault(command, List.of());
     }
 
     /** The key to show beside {@code command}, or {@link KeyCombination#NO_MATCH} for none. */
@@ -300,14 +311,20 @@ final class Keybindings {
         return made;
     }
 
+    /** The user's layer as the settings hold it: their {@code keys.*}, and the palette's keys as its own. Pure. */
+    static Map<String, String> userLayer(Map<String, String> keys, String paletteKeys) {
+        Map<String, String> layer = new LinkedHashMap<>(keys);
+        layer.put(Command.PALETTE.id(), paletteKeys);
+        return layer;
+    }
+
     /**
      * Follows the settings: the keymap's name, the user's {@code keys.*} and the palette's keys,
      * which go on last so nothing else takes them. Whether anything changed; nothing is read or
      * parsed here.
      */
     static boolean use(String keymapId, Map<String, String> keys, String paletteKeys) {
-        Map<String, String> layer = new LinkedHashMap<>(keys);
-        layer.put(Command.PALETTE.id(), paletteKeys);
+        Map<String, String> layer = userLayer(keys, paletteKeys);
         if (keymapId.equals(keymap) && layer.equals(user)) return false;
         keymap = keymapId;
         user = Map.copyOf(layer);

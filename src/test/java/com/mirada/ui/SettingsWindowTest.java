@@ -76,7 +76,7 @@ class SettingsWindowTest {
     private <T extends Node> T control(String title) throws Exception {
         return call(() -> {
             for (Node node : Objects.requireNonNull(stage.getScene()).getRoot().lookupAll(".info-row")) {
-                HBox row = (HBox) node;
+                if (!(node instanceof HBox row)) continue; // the list of keys stands under its words
                 Label name =
                         (Label) ((javafx.scene.layout.VBox) row.getChildren().get(0))
                                 .getChildren()
