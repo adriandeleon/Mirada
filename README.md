@@ -80,6 +80,25 @@ types it opens. Until the first signed release, each platform asks once:
 - **Windows** — run the `.msi`. SmartScreen warns about an unknown publisher: **More info → Run
   anyway**.
 
+On Debian, Ubuntu and their derivatives, Mirada is also in the
+[Vitrina](https://vitrina-project.dev) apt repository (amd64 and arm64), so `sudo apt upgrade` keeps
+it up to date:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://vitrina-project.dev/vitrina.asc | sudo tee /etc/apt/keyrings/vitrina.asc > /dev/null
+sudo tee /etc/apt/sources.list.d/vitrina.sources > /dev/null <<'EOF'
+Types: deb
+URIs: https://vitrina-project.dev/apt
+Suites: stable
+Components: main
+Architectures: amd64 arm64
+Signed-By: /etc/apt/keyrings/vitrina.asc
+EOF
+sudo apt update
+sudo apt install mirada
+```
+
 From 0.4.0 the macOS dmg is notarized and opens without **Open Anyway**. Every release carries
 `checksums_sha256.txt`, its signature `checksums_sha256.txt.asc` and the key that signed it,
 `mirada-signing-key.asc` (also [`packaging/linux/signing-key.asc`](packaging/linux/signing-key.asc)):
