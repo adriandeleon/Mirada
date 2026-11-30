@@ -10,6 +10,11 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Added
 
+- **Install and update Mirada with apt.** On Debian, Ubuntu and their derivatives, Mirada is in
+  the Vitrina apt repository (vitrina-project.dev) for amd64 and arm64; add it once, then
+  `sudo apt install mirada`, and `sudo apt upgrade` brings each new release. The README has the
+  steps.
+
 - **Every command's keys can be changed in Settings.** Settings → Keys lists every command with
   its group and its keys, and finds one by name or by key (Customize Keys… in the palette opens it).
   Choose a command, then Add a key and press it, or take its keys away with No keys; Default puts
