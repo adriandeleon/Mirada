@@ -8,6 +8,8 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
 ### Added
 
 - **Install and update Mirada with apt.** On Debian, Ubuntu and their derivatives, Mirada is in
@@ -55,43 +57,6 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
   next start as you left them, and the last image you left zoomed in comes back at the same zoom,
   on the same detail, when you open it again. The two "at start" settings still open their panel
   every time; off, it opens as you left it.
-
-### Changed
-
-- **Settings' on/off rows are switches.** Each takes the focus with Tab and flips with Space or
-  Enter, and a screen reader calls it a toggle and says whether it is on.
-
-- **Settings and bookmarks are JSON files now; your old ones are converted once.** The config
-  folder holds `settings.json`, `session.json` and `bookmarks.json` in place of the three
-  `.properties` files. The first start finds your `settings.properties` and `bookmarks.properties`,
-  writes the same values as JSON, and keeps each old file beside it as `<name>.properties.bak`, so
-  nothing is lost. The keys in `settings.json` are the ones you know (`"theme" : "dark"`, `"keys.go.next"
-  : "n space"`); each bookmark is one entry of a list. A file that is not valid JSON is set aside as
-  `<name>.json.corrupt.bak` and Mirada starts with the defaults, as before. Import Configuration
-  still takes a zip exported by an older Mirada.
-
-- **Mirada wears Caret & Ink by default.** Follow the System, the default theme, now shows
-  Editora's Caret & Ink pair (its teal accent and its grounds), light or dark as the system is.
-  Mirada's earlier look is still there as Light and Dark in Settings › Appearance.
-
-- **Where Mirada was is kept apart from your settings.** The window's place, the open panels, the
-  recent folders and the last zoom are in `session.json`, beside `settings.json`, which
-  now holds only your preferences. Your existing window place and recent folders move over on the
-  first start. Export Configuration leaves the session out, as it describes this computer.
-
-- **Mirada is built to Pauta 6.2.0.** About, the Pauta window and the version text name
-  [Pauta 6.2.0](https://pauta-project.dev/6.2.0/), and their links open its pages. Nothing else
-  moves: the status bar's left side was already the echo area the new edition asks of every app.
-
-### Fixed
-
-- **On macOS, Settings and About are in the Mirada menu**, the one named after the app, where
-  every Mac app keeps them. They were meant to be there since 0.2.0, but macOS's JavaFX refused
-  Mirada's way in.
-
-## [0.4.0] - 2026-11-16
-
-### Added
 
 - **Print.** **Print…** in the File menu and the palette prints the image as it stands on screen,
   turned as you turned it, through your desktop's own print dialog: GTK's on Linux, the system's on
@@ -271,6 +236,31 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ### Changed
 
+- **Settings' on/off rows are switches.** Each takes the focus with Tab and flips with Space or
+  Enter, and a screen reader calls it a toggle and says whether it is on.
+
+- **Settings and bookmarks are JSON files now; your old ones are converted once.** The config
+  folder holds `settings.json`, `session.json` and `bookmarks.json` in place of the three
+  `.properties` files. The first start finds your `settings.properties` and `bookmarks.properties`,
+  writes the same values as JSON, and keeps each old file beside it as `<name>.properties.bak`, so
+  nothing is lost. The keys in `settings.json` are the ones you know (`"theme" : "dark"`, `"keys.go.next"
+  : "n space"`); each bookmark is one entry of a list. A file that is not valid JSON is set aside as
+  `<name>.json.corrupt.bak` and Mirada starts with the defaults, as before. Import Configuration
+  still takes a zip exported by an older Mirada.
+
+- **Mirada wears Caret & Ink by default.** Follow the System, the default theme, now shows
+  Editora's Caret & Ink pair (its teal accent and its grounds), light or dark as the system is.
+  Mirada's earlier look is still there as Light and Dark in Settings › Appearance.
+
+- **Where Mirada was is kept apart from your settings.** The window's place, the open panels, the
+  recent folders and the last zoom are in `session.json`, beside `settings.json`, which
+  now holds only your preferences. Your existing window place and recent folders move over on the
+  first start. Export Configuration leaves the session out, as it describes this computer.
+
+- **Mirada is built to Pauta 6.2.0.** About, the Pauta window and the version text name
+  [Pauta 6.2.0](https://pauta-project.dev/6.2.0/), and their links open its pages. Nothing else
+  moves: the status bar's left side was already the echo area the new edition asks of every app.
+
 - **The image's right-click menu is shorter.** What acts on the image (fit, rotate, copy, rename,
   trash, bookmark) stays at the top; the other bookmark commands, the order and the thumbnail
   options are in Bookmarks, Sort and Thumbnails submenus. Open and Open Folder show only in an
@@ -413,6 +403,10 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
   each Linux file keeps its `.asc`, and the signing key stays `mirada-signing-key.asc`.
 
 ### Fixed
+
+- **On macOS, Settings and About are in the Mirada menu**, the one named after the app, where
+  every Mac app keeps them. They were meant to be there since 0.2.0, but macOS's JavaFX refused
+  Mirada's way in.
 
 - **A click inside a right-click menu but on none of its items closes it**, as a click outside it
   does: on its edge, its padding or a separator, in a submenu too.
