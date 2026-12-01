@@ -337,6 +337,19 @@ looking at the UI without the desktop in [testing.md](testing.md#looking-at-the-
   row of a right-click menu is one too, and a submenu among them carries the same layout as its
   graphic (`AppMenus.submenuRow`); a plain `MenuItem` beside them would put its glyph in another
   column.
+- **A `CustomMenuItem` runs only on a click on its content, and its content is narrower than its
+  row.** JavaFX hangs the row's action on its content's `MOUSE_CLICKED` and lays the content out at
+  its preferred width, left in the row: a click on the row's padding or right of a short chord
+  highlighted it and did nothing, and as the press was on a `.menu-item`, `Popups` left the menu up.
+  `AppMenus.runsOnReleaseAnywhere` has the row (the content's parent) turn a primary release
+  anywhere on it into a click on the content, JavaFX's own way in, and drops the content's real
+  clicks so it runs once (`MenusFxTest.aRowRunsOnAReleaseAnywhereOnItOnce`).
+- **A highlighted menu row is not the accent in every theme.** Cupertino fills it with the accent,
+  under `-color-fg-emphasis`; Editora's pair (the default, Caret & Ink) with `-color-base-1` or
+  `-color-base-7`, under the ordinary ink, and its `-color-fg-emphasis` is white in light and near
+  black in dark. A rule for what a highlighted row draws uses `-menu-focused-ink`, `-key` or
+  `-danger`, which `editora-roles.css` sets back to Editora's colours
+  (`StyleContrastTest.aHighlightedMenuRowReadsOnItsThemesHighlight`, against each theme's own fill).
 - **A disabled menu row shows no tooltip.** A disabled node gets no mouse events, so its reason
   (KBD-04) would never show. A row that cannot run stays enabled with the `unavailable` style class,
   its reason as tooltip and accessible help, and choosing it says the reason

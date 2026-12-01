@@ -214,6 +214,70 @@ class MenusFxTest {
         });
     }
 
+    /**
+     * A row runs on a release anywhere on it, its padding and the room right of a short chord
+     * included, and closes its menu; JavaFX ran a {@link CustomMenuItem} only on a click on its
+     * content, so a click there was lost. The content's own click does not run it a second time.
+     */
+    @Test
+    void aRowRunsOnAReleaseAnywhereOnItOnce() throws Exception {
+        fx(() -> {
+            int[] ran = {0};
+            CustomMenuItem item = AppMenus.inWindowRow(Command.FIT).item();
+            item.setOnAction(e -> ran[0]++);
+            CustomMenuItem wide = AppMenus.inWindowRow(Command.OPEN_RECENT).item();
+            ContextMenu menu = new ContextMenu(item, wide);
+            Bounds at = viewport().localToScreen(viewport().getBoundsInLocal());
+            Popups.show(menu, viewport(), at.getMinX() + 20, at.getMinY() + 20);
+            Node content = item.getContent();
+            Node row = content.getParent();
+            assertNotNull(row, "the row holds its content");
+            Bounds onRow = row.getBoundsInLocal();
+            Bounds ofContent = row.sceneToLocal(content.localToScene(content.getBoundsInLocal()));
+            assertTrue(onRow.getMaxX() > ofContent.getMaxX(), "the row reaches past its content: " + onRow);
+
+            // Released in the row's right padding, off the content.
+            Event.fireEvent(row, release(row, onRow.getMaxX() - 2, onRow.getHeight() / 2));
+            assertEquals(1, ran[0], "a release on the row's padding runs it");
+            assertFalse(menu.isShowing(), "and closes the menu");
+
+            Popups.show(menu, viewport(), at.getMinX() + 20, at.getMinY() + 20);
+            Node title = content.lookup(".menu-item-title");
+            Event.fireEvent(title, release(title, 2, 2));
+            Event.fireEvent(title, mouse(MouseEvent.MOUSE_CLICKED, title, 2, 2));
+            assertEquals(2, ran[0], "a click on the title runs it once");
+            closeMenus();
+            return null;
+        });
+    }
+
+    private static MouseEvent release(Node target, double x, double y) {
+        return mouse(MouseEvent.MOUSE_RELEASED, target, x, y);
+    }
+
+    private static MouseEvent mouse(javafx.event.EventType<MouseEvent> type, Node target, double x, double y) {
+        javafx.geometry.Point2D screen = target.localToScreen(x, y);
+        return new MouseEvent(
+                type,
+                x,
+                y,
+                screen.getX(),
+                screen.getY(),
+                MouseButton.PRIMARY,
+                1,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true,
+                false,
+                true,
+                null);
+    }
+
     /** A press inside a menu on none of its rows, on a separator or its padding, closes it. */
     @Test
     void aPressInAMenuOffItsRowsClosesIt() throws Exception {

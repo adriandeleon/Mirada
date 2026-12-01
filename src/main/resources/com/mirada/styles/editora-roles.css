@@ -15,4 +15,12 @@
     -color-success-emphasis: ladder(-color-bg-default, #5bc98a 49%, #2e7d4f 50%);
     -color-danger-fg: ladder(-color-bg-default, #ee7a6e 49%, #c03434 50%);
     -color-danger-emphasis: ladder(-color-bg-default, #ee7a6e 49%, #c03434 50%);
+
+    /*
+     * A highlighted menu row is a pale step off the ground here (-color-base-1, -color-base-7), not
+     * an accent fill: its title, glyph, key and danger keep the colours they have unhighlighted.
+     */
+    -menu-focused-ink: -color-fg-default;
+    -menu-focused-key: -state-key;
+    -menu-focused-danger: -state-red;
 }

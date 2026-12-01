@@ -8,6 +8,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 import javafx.beans.binding.Bindings;
+import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckMenuItem;
@@ -19,6 +20,8 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCombination;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -271,12 +274,43 @@ final class AppMenus {
                         icon.getChildren()));
         CustomMenuItem item = new CustomMenuItem(box);
         item.setHideOnClick(true);
+        runsOnReleaseAnywhere(item);
         item.setUserData(command);
         if (DESTRUCTIVE.contains(command)) item.getStyleClass().add("danger");
         Row row = new Row(item, command, icon, title, chord);
         item.getProperties().put(ROW, row);
         refresh(row, command.label(), false);
         return row;
+    }
+
+    /**
+     * Runs {@code item} on a release of the primary button anywhere on its row, as a plain {@link
+     * MenuItem} runs. JavaFX runs a {@link CustomMenuItem} only on a click on its content, and lays the
+     * content out at its preferred width, left in the row: a click on the row's padding, right of a
+     * short chord, or pressed on one part of the row and released on another highlighted the row and
+     * did nothing, and the menu stayed open. The row (the content's parent, JavaFX's item container)
+     * turns each release into a click on the content, the one way JavaFX's own handler runs the item
+     * and closes its menus; the content's own clicks are dropped, so a click runs the item once.
+     */
+    static void runsOnReleaseAnywhere(CustomMenuItem item) {
+        Node content = item.getContent();
+        boolean[] relaying = {false};
+        content.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> {
+            if (!relaying[0]) e.consume();
+        });
+        EventHandler<MouseEvent> released = e -> {
+            if (e.getButton() != MouseButton.PRIMARY) return;
+            relaying[0] = true;
+            try {
+                content.fireEvent(e.copyFor(content, content, MouseEvent.MOUSE_CLICKED));
+            } finally {
+                relaying[0] = false;
+            }
+        };
+        content.parentProperty().addListener((o, was, now) -> {
+            if (was != null) was.removeEventHandler(MouseEvent.MOUSE_RELEASED, released);
+            if (now != null) now.addEventHandler(MouseEvent.MOUSE_RELEASED, released);
+        });
     }
 
     /**

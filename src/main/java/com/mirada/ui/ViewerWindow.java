@@ -2373,6 +2373,7 @@ public final class ViewerWindow {
                         item(Command.ROTATE_COUNTERCLOCKWISE),
                         new SeparatorMenuItem(),
                         item(Command.COPY),
+                        item(Command.PRINT),
                         item(Command.SHOW_IN_FOLDER),
                         item(Command.RENAME),
                         item(Command.MOVE_TO_TRASH),
