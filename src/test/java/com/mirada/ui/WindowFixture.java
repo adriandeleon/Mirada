@@ -98,8 +98,7 @@ final class WindowFixture implements AutoCloseable {
             boolean mac = Os.isMac();
             KeyEvent event =
                     new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, shortcut && !mac, false, shortcut && mac);
-            Node target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
-            javafx.event.Event.fireEvent(target, event);
+            javafx.event.Event.fireEvent(FxTestSupport.keyTarget(scene), event);
         });
     }
 

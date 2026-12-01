@@ -389,8 +389,9 @@ class SettingsWindowTest {
     private void press(KeyCode code) throws Exception {
         fx(() -> {
             Scene scene = Objects.requireNonNull(stage.getScene());
-            Node target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
-            Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+            Event.fireEvent(
+                    FxTestSupport.keyTarget(scene),
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
         });
     }
 }

@@ -43,6 +43,7 @@ import org.testfx.api.FxToolkit;
 
 import static com.mirada.ui.FxTestSupport.call;
 import static com.mirada.ui.FxTestSupport.fx;
+import static com.mirada.ui.FxTestSupport.keyTarget;
 import static com.mirada.ui.FxTestSupport.waitUntil;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -100,12 +101,10 @@ class ViewerWindowTest {
     /** {@link #type} on the FX thread. */
     private static void press(WindowFixture window, KeyCode code) {
         Scene scene = window.stage.getScene();
-        Node target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
         javafx.event.Event.fireEvent(
-                target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
-        Node now = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
+                keyTarget(scene), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
         javafx.event.Event.fireEvent(
-                now, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
+                keyTarget(scene), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
     }
 
     /** The menu the in-window menu bar has the keyboard on, or null outside its menu mode. */
@@ -912,6 +911,23 @@ class ViewerWindowTest {
             window.press(KeyCode.ESCAPE);
             assertFalse(call(palette::isShowing));
             assertTrue(call(window.stage::isShowing), "Escape closed the palette, not the window");
+        }
+    }
+
+    @Test
+    void thePalettesKeyOpensItAgainBeforeTheFocusHasMovedOn() throws Exception {
+        try (WindowFixture window = open("a.png")) {
+            window.waitForFirstPaint();
+            CommandPalette palette = window.field("palette");
+            window.press(KeyCode.P, true, true);
+            typeInPalette(window, "rotate right");
+            window.press(KeyCode.ENTER);
+            // No pulse yet: the scene still names the palette's field, gone with its card, as the
+            // focus owner; the toolkit sends the next key to the scene, and so must the test.
+            window.press(KeyCode.P, true, true);
+            assertTrue(call(palette::isShowing), "the key after Enter opens it again");
+            window.press(KeyCode.P, true, true);
+            assertFalse(call(palette::isShowing), "and closes it");
         }
     }
 
