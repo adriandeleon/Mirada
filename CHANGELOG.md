@@ -8,6 +8,8 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-30
+
 ### Added
 
 - **Print is in the image's right-click menu.** Print… now sits under Copy there, as well as in
