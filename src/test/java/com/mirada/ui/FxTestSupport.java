@@ -14,7 +14,10 @@ import java.util.function.BooleanSupplier;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
+import javafx.event.EventTarget;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -107,6 +110,17 @@ public final class FxTestSupport {
         double y = Math.max(screen.getMinY(), Math.min(window.getY(), screen.getMaxY() - window.getHeight()));
         if (x != window.getX()) window.setX(x);
         if (y != window.getY()) window.setY(y);
+    }
+
+    /**
+     * Where the toolkit sends a key in {@code scene}: to its focus owner, or to the scene itself when
+     * there is none or the focus owner has left the scene ({@code Scene.processKeyEvent}). A card just
+     * taken down keeps its field as the focus owner until the next pulse moves the focus on, and a key
+     * fired at that field would never pass the scene's filters, where the window's keys are.
+     */
+    public static EventTarget keyTarget(Scene scene) {
+        Node owner = scene.getFocusOwner();
+        return owner != null && owner.getScene() == scene ? owner : scene;
     }
 
     /** Runs {@code task} on the FX thread and waits for it, rethrowing what it threw. */

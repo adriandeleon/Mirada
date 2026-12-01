@@ -9,6 +9,7 @@ import java.util.Set;
 
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.event.Event;
+import javafx.event.EventTarget;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -109,8 +110,9 @@ class ToolWindowsTest {
     private static void press(Stage stage, KeyCode code) throws Exception {
         fx(() -> {
             Scene scene = Objects.requireNonNull(stage.getScene());
-            Node target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
-            Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+            Event.fireEvent(
+                    FxTestSupport.keyTarget(scene),
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
         });
     }
 
@@ -431,9 +433,8 @@ class ToolWindowsTest {
 
     private static void logKey(Parent card, KeyCode code, boolean shortcut, boolean alt) throws Exception {
         fx(() -> {
-            Node target = card.getScene() != null && card.getScene().getFocusOwner() != null
-                    ? card.getScene().getFocusOwner()
-                    : card;
+            Scene scene = card.getScene();
+            EventTarget target = scene == null ? card : FxTestSupport.keyTarget(scene);
             boolean mac = Os.isMac();
             Event.fireEvent(
                     target,
@@ -444,9 +445,8 @@ class ToolWindowsTest {
     /** {@code code} with Control held, on every platform: Emacs's keys are Control on a Mac too. */
     private static void controlKey(Parent card, KeyCode code) throws Exception {
         fx(() -> {
-            Node target = card.getScene() != null && card.getScene().getFocusOwner() != null
-                    ? card.getScene().getFocusOwner()
-                    : card;
+            Scene scene = card.getScene();
+            EventTarget target = scene == null ? card : FxTestSupport.keyTarget(scene);
             Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, true, false, false));
         });
     }

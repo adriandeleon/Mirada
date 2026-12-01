@@ -121,7 +121,11 @@ table and the pom disagree, so change both together.
   `PointerTest` (the wheel, the trackpad, dragging, the crop), `PaletteKeyboardTest`. Commands run as
   the keys and menus run them; a dialog is answered on the FX thread while `showAndWait` waits
   (`WindowFixture.answerNextDialog`), and a file dialog, which the Headless glass cannot show,
-  through `FileDialogs.answeredBy`.
+  through `FileDialogs.answeredBy`. A key is fired where the toolkit sends it,
+  `FxTestSupport.keyTarget`: the focus owner, or the scene when the focus owner has left it. A card
+  just taken down keeps its field as the focus owner until the next pulse, and a key fired at that
+  field never reaches the window's filters, so a test that did would pass or fail by when the pulse
+  came.
 - **The first frame comes first and a closed window lets go**: `StartupDeferralTest` (no panel or
   tool window built and no deferred work started before the first paint: PERF-14, PERF-15, TABS-14)
   and `ClosedWindowTest` (windows opened, used and closed leave no thread, timer or tool window, and

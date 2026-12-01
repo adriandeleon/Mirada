@@ -459,8 +459,7 @@ class MenusFxTest {
             scene.getRoot().layout();
             ListView<?> list = (ListView<?>) scene.lookup(".bookmarks-list");
             list.getSelectionModel().select(list.getItems().size() - 1);
-            Event.fireEvent(
-                    scene.getFocusOwner() == null ? scene.getRoot() : scene.getFocusOwner(), key(KeyCode.F10, true));
+            Event.fireEvent(FxTestSupport.keyTarget(scene), key(KeyCode.F10, true));
             List<ContextMenu> menus = showingMenus();
             assertEquals(1, menus.size());
             Bounds row = Popups.selectedRow(list);
