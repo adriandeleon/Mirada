@@ -50,6 +50,15 @@
     -state-red-osd: -color-danger-3;
     -state-amber-osd: -color-warning-3;
 
+    /*
+     * A highlighted menu row's ink: its title and glyph, its key, and a row that deletes. Cupertino
+     * fills the row with the accent, so all three take the ink for an emphasis fill; Editora's
+     * themes fill it a pale step off the ground, and editora-roles.css keeps their own colours.
+     */
+    -menu-focused-ink: -color-fg-emphasis;
+    -menu-focused-key: -color-fg-emphasis;
+    -menu-focused-danger: -color-fg-emphasis;
+
     /* The one keyboard focus ring (ICON-12), drawn by the :focus-visible block at the end. */
     -focus-ring: -color-accent-emphasis;
 
@@ -207,15 +216,15 @@
     -fx-stroke: -color-fg-subtle;
 }
 
-/* A menu row's icon takes the row's text colour when the row is highlighted, as its label does. */
+/* A menu row's icon takes the highlighted row's ink, as its title does (-menu-focused-ink). */
 .menu-item:focused .icon {
-    -fx-stroke: -color-fg-emphasis;
+    -fx-stroke: -menu-focused-ink;
 }
 
 /*
  * A menu row's key (MenuChord), as Editora's menus show it (.menu-item-chord): 11px, in the keyboard's
- * periwinkle. On the highlighted row it takes the row's text colour, as the periwinkle is lost on the
- * Cupertino accent; greyed, the row's grey.
+ * periwinkle. On the highlighted row, -menu-focused-key: the row's ink on Cupertino's accent, where
+ * the periwinkle is lost; greyed, the row's grey.
  */
 .menu-item .accelerator-text {
     -fx-text-fill: -state-key;
@@ -223,7 +232,7 @@
 }
 
 .menu-item:focused .accelerator-text {
-    -fx-text-fill: -color-fg-emphasis;
+    -fx-text-fill: -menu-focused-key;
 }
 
 .menu-item:disabled .accelerator-text {
@@ -239,8 +248,14 @@
     -fx-text-fill: -state-key;
 }
 
+/* A highlighted row's title and tick: in its ink, which Cupertino gives only a row's own label. */
+.menu-item:focused .menu-item-title,
+.menu-item:focused .menu-item-tick {
+    -fx-text-fill: -menu-focused-ink;
+}
+
 .menu-item:focused .menu-item-chord {
-    -fx-text-fill: -color-fg-emphasis;
+    -fx-text-fill: -menu-focused-key;
 }
 
 /* A row that deletes, discards or resets (MENU-12): its title in the danger colour. */
@@ -251,7 +266,7 @@
 
 .menu-item.danger:focused .menu-item-title,
 .menu-item.danger:focused > .label {
-    -fx-text-fill: -color-fg-emphasis;
+    -fx-text-fill: -menu-focused-danger;
 }
 
 /* A command that can't run now: greyed, still a row, its tooltip saying why (KBD-04). */

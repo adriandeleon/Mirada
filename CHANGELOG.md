@@ -8,6 +8,21 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ## [Unreleased]
 
+### Added
+
+- **Print is in the image's right-click menu.** Print… now sits under Copy there, as well as in
+  the File menu and the palette.
+
+### Fixed
+
+- **A click anywhere on a menu row chooses it.** A click on a row's edge, or to the right of a short
+  key, highlighted the row and did nothing, and the menu stayed open. The whole row now answers,
+  in the menu bar and the right-click menus alike.
+
+- **A highlighted menu row's icon and key are readable in the default theme.** In Caret & Ink, light
+  and dark, the row under the pointer turned its icon and key white (dark in the dark theme) on
+  its pale highlight, and they all but vanished. They now keep the row's colours.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

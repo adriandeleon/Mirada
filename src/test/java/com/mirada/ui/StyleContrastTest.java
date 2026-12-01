@@ -344,16 +344,56 @@ class StyleContrastTest {
             }
         }
         assertTrue(problems.isEmpty(), String.join("\n", problems));
-        // The rules that paint on an emphasis fill (a highlighted menu row, the unread count) use it.
+        // The rules that paint on an emphasis fill (the unread count, a highlighted menu row) use it.
         String css = sheet("mirada.css");
         Map<String, String> painted = Map.of(
-                ".menu-item:focused .icon", "-fx-stroke: -color-fg-emphasis",
-                ".menu-item:focused .accelerator-text", "-fx-text-fill: -color-fg-emphasis",
+                ".menu-item:focused .icon", "-fx-stroke: -menu-focused-ink",
+                ".menu-item:focused .menu-item-title", "-fx-text-fill: -menu-focused-ink",
+                ".menu-item:focused .menu-item-tick", "-fx-text-fill: -menu-focused-ink",
+                ".menu-item:focused .accelerator-text", "-fx-text-fill: -menu-focused-key",
+                ".menu-item:focused .menu-item-chord", "-fx-text-fill: -menu-focused-key",
+                ".menu-item.danger:focused .menu-item-title", "-fx-text-fill: -menu-focused-danger",
                 ".status-bar .status-unread", "-fx-text-fill: -color-fg-emphasis");
         painted.forEach((selector, declaration) -> {
             String body = String.join(";", rules(css, selector));
             assertTrue(body.contains(declaration), selector + ": " + body);
         });
+    }
+
+    /**
+     * A highlighted menu row's title, glyph, key and danger read on the fill the theme highlights it
+     * with (ICON-10): Cupertino's accent, Editora's pale step off the ground. The white of Cupertino's
+     * ink on Editora Light's grey left the glyph and the key all but gone.
+     */
+    @Test
+    void aHighlightedMenuRowReadsOnItsThemesHighlight() throws Exception {
+        List<String> problems = new ArrayList<>();
+        for (String theme : THEMES) {
+            Map<String, String> p = palette(theme);
+            String fillToken = rowHighlight(theme);
+            Color fill = color(p, fillToken);
+            for (String ink : List.of("-menu-focused-ink", "-menu-focused-key", "-menu-focused-danger")) {
+                double ratio = Accent.contrast(color(p, ink), fill);
+                if (ratio < 4.5) problems.add(String.format("%s %s on %s: %.2f", theme, ink, fillToken, ratio));
+            }
+        }
+        Map<String, String> hc = highContrast();
+        double ratio = Accent.contrast(color(hc, "-menu-focused-ink"), color(hc, "-color-accent-emphasis"));
+        if (ratio < 7) problems.add(String.format("high contrast ink on its highlight: %.2f", ratio));
+        assertTrue(problems.isEmpty(), String.join("\n", problems));
+    }
+
+    /** The token the theme's own sheet fills a highlighted menu row with. */
+    private static String rowHighlight(String theme) throws Exception {
+        String css = theme.startsWith("editora-")
+                ? sheet(theme + ".css")
+                : read(Objects.requireNonNull(
+                        CupertinoLight.class.getResourceAsStream("/atlantafx/base/theme/" + theme + ".css"), theme));
+        String body = String.join(";", rules(css, ".menu-item:focused"));
+        Matcher fill =
+                Pattern.compile("-fx-background-color\\s*:\\s*(-[a-z0-9-]+)").matcher(body);
+        assertTrue(fill.find(), theme + ": .menu-item:focused has no fill: " + body);
+        return fill.group(1);
     }
 
     @Test
