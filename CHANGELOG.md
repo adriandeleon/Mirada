@@ -8,7 +8,7 @@ moves for anything user-visible. Each entry opens with a bold one-line summary w
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-11-30
+## [0.5.0] - 2026-12-01
 
 ### Added
 
