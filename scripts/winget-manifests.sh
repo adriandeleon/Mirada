@@ -98,6 +98,7 @@ PackageLocale: en-US
 Publisher: Adrian De Leon
 PublisherUrl: https://github.com/adriandeleon
 PublisherSupportUrl: $repo/issues
+PrivacyUrl: https://mirada-project.dev/docs/privacy/
 Author: Adrian De Leon
 PackageName: Mirada
 PackageUrl: $repo
