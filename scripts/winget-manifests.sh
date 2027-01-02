@@ -18,7 +18,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [ -f "$msi" ] || { echo "no msi at $msi" >&2; exit 1; }
 
 id=AdrianDeLeon.Mirada
-schema=1.12.0
+schema=1.28.0
 repo=https://github.com/adriandeleon/Mirada
 upgrade_code="{390E8E75-FB71-413F-9F7D-A70507695E4C}"
 
